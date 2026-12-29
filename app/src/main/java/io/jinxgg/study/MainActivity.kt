@@ -7,6 +7,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,11 +22,16 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
-    private val voice = Pronunciation()
-    override fun onStop() {
-        voice.stop()
-        super.onStop()
+    private val voice by lazy { Pronunciation(applicationContext,model.course) }
+    override fun onPause() {
+        voice.leave()
+        super.onPause()
     }
+    override fun onDestroy() {
+        voice.close()
+        super.onDestroy()
+    }
+
 
     private val model by viewModels<StudyModel>()
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,8 +60,13 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     LaunchedEffect(Unit) { while (true) { today = LocalDate.now().toEpochDay(); delay(30000) } }
     val due = study.due(course,today)
     val r = study.run
-    val tabs = listOf("Today","Learn","Review","Dictionary")
-    val icons = listOf(Icons.Default.Home,Icons.Default.List,Icons.Default.Refresh,Icons.Default.Search)
+    var phrase by rememberSaveable { mutableIntStateOf(0) }
+    fun speak(id: String) {
+        phrase = course.items.indexOfFirst { it.id == id }
+        page = 4
+    }
+    val tabs = listOf("Today","Learn","Review","Dictionary","Speak")
+    val icons = listOf(Icons.Default.Home,Icons.AutoMirrored.Filled.ListIcon,Icons.Default.Refresh,Icons.Default.Search,Icons.Default.PlayArrow)
     val uri = LocalUriHandler.current
     val context = LocalContext.current
     fun link(url: String) {
@@ -81,11 +92,12 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = SurfaceInk) {
-                tabs.forEachIndexed { index, name ->
+                listOf(0,1,4,2,3).forEach { index ->
+                    val name = tabs[index]
                     NavigationBarItem(selected = page == index && !article, onClick = {
                         page = index
                         article = false
-                    }, icon = { Icon(icons[index],null) }, label = { Text(name,fontSize = 11.sp) },
+                    }, icon = { Icon(icons[index],null) }, label = { Text(name,fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = Sand,selectedIconColor = Night))
                 }
             }
@@ -110,7 +122,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Charra, e Mwaddib.",color = Sand,fontSize = 23.sp)
                                 Text("Yes, Muad’Dib. Listen for Charra, the word for yes, then the short e used to address someone. The dialogue notes gloss Mwaddib as desert mouse.")
                                 Listen(DialogueClip)
-                                Text("Production reference · Stilgar, line 157 · online",color = Mist)
+                                Text("Production reference · Stilgar, line 157",color = Mist)
                                 TextButton({ link("https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52") }) { Text("See page 52 ↗") }
                             }
                             Panel {
@@ -142,7 +154,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.1.2",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.2.0",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
@@ -166,8 +178,9 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             }
                             Flashcards(course,study)
                         }
-                        page == 3 -> Dictionary(course,study,update) { source = it }
-                        r != null && r.step != null -> Encounter(course,study,update) { source = it }
+                        page == 4 -> Speaking(course,phrase) { phrase = it }
+                        page == 3 -> Dictionary(course,study,update,::speak) { source = it }
+                        r != null && r.step != null -> Encounter(course,study,update,::speak) { source = it }
                         else -> {
                             Dunes()
                             if (r != null && due.isEmpty()) {
@@ -194,8 +207,8 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     }
     source?.let { id ->
         AlertDialog(onDismissRequest = { source = null }, title = { Text(course.entry(id).text) },
-            text = { Text("${course.category}\n\n${course.credits}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. Listen plays the matching reference recording from dedalvs.com.") },
-            confirmButton = { TextButton({ link(course.source) }) { Text("Open PDF ↗") } },
+            text = { Text("${course.category}\n\n${course.entry(id).credits(course)}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. Recordings come from dedalvs.com. Saved clips play offline.") },
+            confirmButton = { TextButton({ link(course.entry(id).source(course)) }) { Text("Open PDF ↗") } },
             dismissButton = { TextButton({ source = null }) { Text("Close") } })
     }
     pending?.let { n ->
@@ -207,7 +220,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
 }
 
 @Composable
-fun Encounter(course: Course, study: Study, update: (Study) -> Unit, source: (String) -> Unit) {
+fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (String) -> Unit, source: (String) -> Unit) {
     val r = study.run!!
     val s = r.step!!
     val e = course.entry(s.id)
@@ -223,7 +236,8 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, source: (St
             Text(e.stress,fontSize = 18.sp)
             Text("Capitals mark stress. Listen, then repeat aloud.",color = Mist)
             Listen(e.id)
-            Text("Online audio · Peterson & Sams", color = Mist, fontSize = 13.sp)
+            Text(if (e.id in LocalVoice.current.saved) "Saved for offline listening" else "Online · Save all audio in Speak", color = Mist, fontSize = 13.sp)
+            TextButton({ speak(e.id) }) { Text("Practise speaking") }
         }
     } else {
         if (s.kind == "read" || s.kind == "stress") Heading(e.text)
@@ -284,7 +298,7 @@ fun Flashcards(course: Course, study: Study) {
 }
 
 @Composable
-fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, source: (String) -> Unit) {
+fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (String) -> Unit, source: (String) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     DisplayTitle("Dictionary")
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
@@ -299,6 +313,7 @@ fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, source: (S
             Listen(e.id)
             Row {
                 TextButton({ source(e.id) }) { Text("Source") }
+                TextButton({ speak(e.id) }) { Text("Speak") }
                 val marked = e.id in study.saved
                 TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {
                     Text(if (marked) "Remove bookmark" else "Bookmark")

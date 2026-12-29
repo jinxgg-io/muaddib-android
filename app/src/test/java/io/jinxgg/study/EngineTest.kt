@@ -14,9 +14,16 @@ class EngineTest {
     private fun typing() = Study(run = Run(0,listOf(a,b)))
 
     @Test fun creatorAudioOnly() {
-        assertEquals(10, course.items.size)
+        assertEquals(32, course.items.size)
+        assertEquals(33,course.audio.size)
         course.items.forEach {
-            assertEquals("https://dedalvs.com/work/dune-part-two/misc/audio/${it.id}.mp3", audioUrl(it.id))
+            val base = when {
+                it.page == null -> "dune-part-two/misc"
+                "_DUNE2_" in it.id -> "dune-part-two"
+                else -> "dune"
+            }
+            assertEquals("https://dedalvs.com/work/$base/audio/${it.id}.mp3", audioUrl(it.id))
+            if (it.page != null) assertTrue(it.source(course).endsWith("#page=${it.page}"))
         }
         assertEquals("https://dedalvs.com/work/dune-part-two/audio/STILGAR_DUNE2_157.mp3", audioUrl(DialogueClip))
         for (invalid in listOf("CCE_0", "CCE_21", "../other", "https://example.com")) {
@@ -77,7 +84,7 @@ class EngineTest {
             }
         }
         assertEquals(course.lessons.indices.toSet(),s.completed)
-        assertEquals(22,s.progress.size)
+        assertEquals(66,s.progress.size)
         assertTrue(s.progress.values.all { it == Progress(2,6) })
     }
 }

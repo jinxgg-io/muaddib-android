@@ -9,6 +9,9 @@ version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
 code=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" <<< "$badging")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $code =~ ^[0-9]+$ ]]
 grep -Fq "name='io.jinxgg.study.preview.v$code'" <<< "$badging"
+grep -Fq "uses-permission: name='android.permission.RECORD_AUDIO'" <<< "$badging"
+grep -Fq '.microphone(purposeString:' apple/MuadDib.swiftpm/Package.swift
+if unzip -Z1 "$apk" | grep -Ei '\.(mp3|m4a)$'; then exit 1; fi
 if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
 grep -Fq "displayVersion: \"$version\"" apple/MuadDib.swiftpm/Package.swift
 grep -Fq "bundleVersion: \"$code\"" apple/MuadDib.swiftpm/Package.swift

@@ -1,4 +1,7 @@
 [
+  {"name":"ask politely", "id":"CCE_15","kind":"type","input":"Tuli che?","hint":false,"stage":0,"due":100,"correct":true,"next":1,"date":101,"retry":false},
+  {"name":"first film welcome", "id":"STILGAR_DUNE_17","kind":"type","input":"Ekkerim a-kairash!","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
+  {"name":"wrong command", "id":"GROUP_DUNE2_194","kind":"type","input":"Tamra hiyak","hint":false,"stage":2,"due":100,"correct":false,"next":0,"date":101,"retry":true},
   {"name":"first recall", "id":"CCE_1","kind":"type","input":" Sa  FAD LA ","hint":false,"stage":0,"due":100,"correct":true,"next":1,"date":101,"retry":false},
   {"name":"three days", "id":"CCE_1","kind":"type","input":"Sa fadla","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
   {"name":"late recall", "id":"CCE_1","kind":"read","input":"Hello","hint":false,"stage":2,"due":99,"correct":true,"next":3,"date":107,"retry":false},

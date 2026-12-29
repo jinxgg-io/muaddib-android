@@ -20,7 +20,10 @@ struct Tests {
                 state.advance()
             }
         }
-        precondition(state.progress.count == 22 && state.completed == Set(c.lessons.indices))
+        precondition(state.progress.count == 66 && state.completed == Set(c.lessons.indices))
+        precondition(c.items.count == 32 && c.audio.count == 33)
+        precondition(c.entry("STILGAR_DUNE_17").source(c).hasSuffix("dune_dialogue.pdf#page=8"))
+        precondition(c.entry("ALIA_DUNE2_161").source(c).hasSuffix("dune2_dialogue.pdf#page=38"))
         precondition(state.progress.values.allSatisfy { $0.due == 6 && $0.stage == 2 })
         state.start(c,-1,6)
         let s = state.session.step!

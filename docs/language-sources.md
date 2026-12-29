@@ -2,14 +2,25 @@
 
 ## Film Chakobsa
 
-The lessons teach the language documented for the films. Each scored item has a stable reference ID. Its meaning, spelling and stress come from the same row of [Common Chakobsa Expressions](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf) by David J. Peterson and Jessie Sams. Match the ID to the filename in their [recording index](https://dedalvs.com/work/dune-part-two/misc/audio/).
+Each scored expression has a stable recording ID. Lessons 1–6 use [Common Chakobsa Expressions](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf) by David J. Peterson and Jessie Sams, page 1. Match the ID to their [recording index](https://dedalvs.com/work/dune-part-two/misc/audio/). For lessons 7–10, open the relevant [first film](https://dedalvs.com/work/dune/master_dune_dialogue.pdf) or [Part Two](https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf) production document. Look up the exact MP3 filename, then compare the translation, phonetic line and literal gloss. The app’s Source control opens the corresponding PDF page.
 
-| Screen | Reference | What to listen for |
-| --- | --- | --- |
-| Meet a traveller | CCE_1 and CCE_3 | Stress and the consonants in the farewell |
-| Thank your hosts | CCE_7 through CCE_10 | The change when addressing several people |
-| Answer a question | CCE_11 through CCE_14 | A firm answer compared with uncertainty |
-| Explore | [Part Two, page 52](https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52) and [STILGAR_DUNE2_157](https://dedalvs.com/work/dune-part-two/audio/STILGAR_DUNE2_157.mp3) | Listen for the affirmative from CCE_11 followed by a form of address and a name |
+| Lesson | Recording ID and PDF page |
+| --- | --- |
+| Meet a traveller | CCE_1 and CCE_3 |
+| Thank your hosts | CCE_7 through CCE_10 |
+| Answer a question | CCE_11 through CCE_14 |
+| From dawn to dusk | CCE_4, CCE_5, CCE_6, CCE_2 |
+| Check in with a friend | CCE_15 through CCE_17 |
+| Get moving | CCE_19, CCE_18, CCE_20 |
+| A familiar face | JESSICA_DUNE_10 p. 1, STILGAR_DUNE_2 p. 3, STILGAR_DUNE_17 p. 8 |
+| Share the watch | GROUP_DUNE2_192 p. 1, NUN_DUNE2_44A p. 19, GROUP_DUNE2_195 p. 2 |
+| Stay or leave | GROUP_DUNE2_194 p. 2, STILGAR_DUNE2_168A p. 11, STILGAR_DUNE2_11 p. 6 |
+| At the worm nursery | ALIA_DUNE2_161 p. 38, JESSICA_DUNE2_106 p. 37, MKEEPER_DUNE2_107 p. 37 |
+| Explore | [STILGAR_DUNE2_157](https://dedalvs.com/work/dune-part-two/audio/STILGAR_DUNE2_157.mp3) [p. 52](https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52) |
+
+The two [Dune](https://dedalvs.com/work/dune/audio/) and [Part Two](https://dedalvs.com/work/dune-part-two/audio/) audio indexes contain multiple languages. A matching filename alone cannot identify the language. The course keeps the documented forms separate by source. Contexts and English prompts are teaching examples. Terminal punctuation is optional in typed answers. Doubling a vowel or consonant can change the answer.
+
+Download audio fetches only the above recordings on request. The catalogue in course.json contains their digests, with no voice files in the repository. Review any changed recording against its document before replacing a digest. A missing download can be retried without losing saved clips.
 
 The dialogue example uses a production reference recording. A final movie performance may differ. [Some Dune Vocab](https://dedalvs.com/work/dune-part-two/misc/some_vocab.pdf) supplies the three ungraded desert terms. The [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) and [grammar tables](https://dedalvs.com/work/dune-part-two/misc/chakobsa_tables.pdf) help check sounds and word forms.
 

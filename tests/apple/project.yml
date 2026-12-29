@@ -13,6 +13,8 @@ targets:
       - path: ../../apple/MuadDib.swiftpm/Engine.swift
       - path: ../../apple/MuadDib.swiftpm/Guide.swift
       - path: ../../apple/MuadDib.swiftpm/Pronunciation.swift
+      - path: ../../apple/MuadDib.swiftpm/Speaking.swift
+      - path: ../../apple/MuadDib.swiftpm/AudioStore.swift
       - path: ../../apple/MuadDib.swiftpm/Resources/SandsDisplay.ttf
         buildPhase: resources
       - path: ../../apple/MuadDib.swiftpm/Resources/course.json
@@ -21,6 +23,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.jinxgg.study
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Record a short practice take so you can compare it with the reference. Your voice stays on this device."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
   StudyUITests:

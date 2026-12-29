@@ -6,12 +6,23 @@ import java.util.Locale
 
 data class Entry(
     val id: String, val revision: Int, val text: String, val meaning: String,
-    val stress: String, val usage: String, val cue: String
-)
+    val stress: String, val usage: String, val cue: String, val page: Int? = null
+) {
+    fun source(course: Course) = when {
+        page == null -> course.source
+        "_DUNE2_" in id -> "https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=$page"
+        else -> "https://dedalvs.com/work/dune/master_dune_dialogue.pdf#page=$page"
+    }
+    fun credits(course: Course) = when {
+        page == null -> course.credits
+        "_DUNE2_" in id -> "Dune Part Two · David J. Peterson & Jessie Sams · p. $page"
+        else -> "Dune · David J. Peterson · p. $page"
+    }
+}
 data class Lesson(val title: String, val goal: String, val steps: List<Step>)
 data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
-    val credits: String, val category: String
+    val credits: String, val category: String, val audio: Map<String,String>
 ) {
     fun entry(id: String) = items.first { it.id == id }
     fun templates() = lessons.flatMap { it.steps }.filter { it.kind != "show" }
@@ -46,7 +57,7 @@ data class Run(
 }
 
 fun normal(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
-    .lowercase(Locale.ROOT).filterNot { it.isWhitespace() }
+    .lowercase(Locale.ROOT).filterNot { it.isWhitespace() }.trimEnd('.', '?', '!')
 
 data class Study(
     val progress: Map<String, Progress> = emptyMap(),

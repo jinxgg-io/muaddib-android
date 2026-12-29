@@ -22,5 +22,16 @@ final class StudyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 15))
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Chivrassha"].waitForExistence(timeout: 8))
+        app.buttons["Practise speaking"].tap()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Download audio"].waitForExistence(timeout: 8))
+        app.buttons["From memory"].tap()
+        XCTAssertTrue(app.buttons["Reveal phrase"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["Chivrassha"].exists)
+        app.buttons["Reveal phrase"].tap()
+        XCTAssertTrue(app.staticTexts["Chivrassha"].waitForExistence(timeout: 8))
+        app.buttons["Next phrase"].tap()
+        app.buttons["Reveal phrase"].tap()
+        XCTAssertTrue(app.staticTexts["Ru cheshah"].waitForExistence(timeout: 8))
     }
 }

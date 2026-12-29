@@ -32,5 +32,17 @@ class LessonSmokeTest {
         find("Correct")
         find("Continue").performClick()
         find("Chivrassha")
+        find("Practise speaking").performClick()
+        find("Record").assertHasClickAction()
+        find("Download audio").assertHasClickAction()
+        find("From memory").performClick()
+        ui.onNodeWithText("Chivrassha").assertDoesNotExist()
+        find("Reveal phrase").performClick()
+        find("Chivrassha")
+        find("Next phrase").performClick()
+        find("Reveal phrase").performClick()
+        find("Ru cheshah")
+        ui.onNodeWithText("Today").performClick()
+        find("Chivrassha")
     }
 }

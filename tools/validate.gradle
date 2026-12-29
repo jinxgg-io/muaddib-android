@@ -3,9 +3,18 @@ def checkCourse = { course ->
     assert course.category == 'Creator documented'
     assert course.reviewer && course.source.startsWith('https://') && course.credits && course.reuse
     assert course.items*.id.toSet().size() == course.items.size()
-    assert course.lessons.size() >= 3
+    assert course.lessons.size() >= 10
+    assert course.audio.keySet() == (course.items*.id + 'STILGAR_DUNE2_157').toSet()
+    assert course.audio.values().every { it ==~ /[0-9a-f]{64}/ }
+    assert course.lessons.collectMany { it.steps }.findAll { it.kind == 'show' }*.id == course.items*.id
     course.items.each { row ->
-        assert row.reviewed == true && row.id ==~ /CCE_([1-9]|1[0-9]|20)/
+        assert row.reviewed == true
+        if (row.id.startsWith('CCE_')) {
+            assert row.id ==~ /CCE_([1-9]|1[0-9]|20)/ && !row.page
+        } else {
+            assert row.id ==~ /[A-Z]+_DUNE2?_[0-9]+[A-Z]?/
+            assert row.page in 1..(row.id.contains('_DUNE2_') ? 54 : 16)
+        }
         assert row.revision >= 1 && row.text && row.meaning && row.stress && row.cue && row.usage
         assert course.lessons.any { lesson -> lesson.steps.any { it.kind == "type" && it.id == row.id } }
     }

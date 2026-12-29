@@ -10,14 +10,17 @@ let package = Package(
             name: "MuadDib",
             targets: ["AppModule"],
             bundleIdentifier: "io.jinxgg.study",
-            displayVersion: "0.1.2",
-            bundleVersion: "3",
+            displayVersion: "0.2.0",
+            bundleVersion: "4",
             appIcon: .placeholder(icon: .pencil),
             accentColor: .presetColor(.orange),
             supportedDeviceFamilies: [.pad, .phone],
             supportedInterfaceOrientations: [
                 .portrait, .landscapeLeft, .landscapeRight,
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
+            ],
+            capabilities: [
+                .microphone(purposeString: "Record a short practice take so you can compare it with the reference. Your voice stays on this device.")
             ]
         )
     ],

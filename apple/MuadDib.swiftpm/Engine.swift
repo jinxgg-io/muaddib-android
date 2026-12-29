@@ -4,6 +4,17 @@ struct Entry: Codable, Identifiable {
     let id, text, meaning, stress, cue, usage: String
     let revision: Int
     let reviewed: Bool
+    let page: Int?
+    func source(_ course: Course) -> String {
+        guard let page else { return course.source }
+        let part = id.contains("_DUNE2_") ? "dune-part-two/master_dune2_dialogue" : "dune/master_dune_dialogue"
+        return "https://dedalvs.com/work/\(part).pdf#page=\(page)"
+    }
+    func credits(_ course: Course) -> String {
+        guard let page else { return course.credits }
+        let book = id.contains("_DUNE2_") ? "Dune Part Two · David J. Peterson & Jessie Sams" : "Dune · David J. Peterson"
+        return "\(book) · p. \(page)"
+    }
 }
 
 struct Step: Codable, Equatable {
@@ -29,11 +40,14 @@ struct Course: Codable {
     let credits, source, category: String
     let lessons: [Lesson]
     let items: [Entry]
+    let audio: [String:String]
     func entry(_ id: String) -> Entry { items.first { $0.id == id }! }
     static func load(_ data: Data) throws -> Course {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
-              c.lessons.count >= 3, c.items.allSatisfy({ $0.reviewed }),
+              c.lessons.count >= 10, c.items.allSatisfy({ $0.reviewed }),
+              Set(c.audio.keys) == Set(c.items.map(\.id) + ["STILGAR_DUNE2_157"]),
+              c.lessons.flatMap({ $0.steps }).filter({ $0.kind == "show" }).map(\.id) == c.items.map(\.id),
               c.lessons.flatMap({ $0.steps }).allSatisfy({ s in
                   c.items.contains { $0.id == s.id }
               }) else { throw CocoaError(.fileReadCorruptFile) }
@@ -42,7 +56,9 @@ struct Course: Codable {
 }
 
 func normalized(_ text: String) -> String {
-    text.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
+    var result = text.precomposedStringWithCanonicalMapping.lowercased().filter { !$0.isWhitespace }
+    while let last = result.last, ".!?".contains(last) { result.removeLast() }
+    return result
 }
 
 // Store calendar days rather than elapsed 24-hour periods.

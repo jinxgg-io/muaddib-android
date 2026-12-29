@@ -27,7 +27,7 @@ struct MuadDibApp: App {
     }
 }
 
-private let sand = Color(red: 1, green: 0.81, blue: 0.59)
+let sand = Color(red: 1, green: 0.81, blue: 0.59)
 private let night = Color(red: 0.08, green: 0.08, blue: 0.13)
 private let panel = Color(red: 0.15, green: 0.15, blue: 0.22)
 private let storageKey = "io.jinxgg.study.session.v1"
@@ -76,7 +76,7 @@ struct Dunes: View {
     }
 }
 
-private struct Action: View {
+struct Action: View {
     let title: String
     let perform: () -> Void
     init(_ title: String, _ perform: @escaping () -> Void) {
@@ -90,7 +90,7 @@ private struct Action: View {
     }
 }
 
-private extension View {
+extension View {
     func card() -> some View {
         self.frame(maxWidth: .infinity, alignment: .leading).padding(20)
             .background(panel, in: RoundedRectangle(cornerRadius: 20))
@@ -103,7 +103,8 @@ private extension View {
 struct Guide: View {
     let course: Course
     @State private var state: Study
-    @StateObject private var voice = Pronunciation()
+    @StateObject private var voice: Pronunciation
+    @State private var phrase = 0
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
@@ -117,6 +118,7 @@ struct Guide: View {
 
     init(course: Course) {
         self.course = course
+        _voice = StateObject(wrappedValue: Pronunciation(course: course))
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode(Study.self, from: data) {
             _state = State(initialValue: saved)
@@ -125,6 +127,12 @@ struct Guide: View {
             first.start(course, 0)
             _state = State(initialValue: first)
         }
+    }
+
+    func speak(_ e: Entry) {
+        guard let i = course.items.firstIndex(where: { $0.id == e.id }) else { return }
+        phrase = i
+        tab = 4
     }
 
     var session: Session { state.session }
@@ -153,18 +161,20 @@ struct Guide: View {
             page { today }.id("\(session.lesson)-\(session.index)")
                 .tabItem { Label("Today",systemImage: "sun.max") }.tag(0)
             page { learn }.tabItem { Label("Learn",systemImage: "map") }.tag(1)
+            page { Speaking(course: course, voice: voice, index: $phrase) }
+                .tabItem { Label("Speak", systemImage: "waveform") }.tag(4)
             page { review }.tabItem { Label("Review",systemImage: "arrow.clockwise") }.tag(2)
             page { dictionary }.tabItem { Label("Dictionary",systemImage: "book") }.tag(3)
         }
         .tint(sand)
         .onChange(of: phase) { value in
-            if value != .active { voice.stop() }
+            if value != .active { voice.leave() }
             day = dayNumber()
         }
-        .onChange(of: tab) { _ in voice.stop(); day = dayNumber() }
-        .onChange(of: explore) { _ in voice.stop() }
-        .onChange(of: session.index) { _ in voice.stop() }
-        .onChange(of: search) { _ in voice.stop() }
+        .onChange(of: tab) { _ in voice.leave(); day = dayNumber() }
+        .onChange(of: explore) { _ in voice.leave() }
+        .onChange(of: session.index) { _ in voice.leave() }
+        .onChange(of: search) { _ in voice.leave() }
         .onChange(of: state) { snapshot in
             if let data = try? JSONEncoder().encode(snapshot) { UserDefaults.standard.set(data, forKey: storageKey) }
         }
@@ -172,9 +182,9 @@ struct Guide: View {
             VStack(alignment: .leading,spacing: 20) {
                 Text(e.text).heading()
                 Text(course.category).foregroundColor(sand)
-                Text(course.credits)
+                Text(e.credits(course))
                 Text("\(e.id) · revision \(e.revision)")
-                Link("Open reference PDF ↗",destination: URL(string: course.source)!)
+                Link("Open reference PDF ↗",destination: URL(string: e.source(course))!)
                 Action("Close") { source = nil }
             }.padding(28).presentationDetents([.medium,.large])
         }
@@ -213,7 +223,9 @@ struct Guide: View {
                     Text(e.stress).font(.title3)
                     Text("Capitals mark stress. Listen, then repeat aloud.").foregroundColor(.secondary)
                     Listen(voice: voice, id: e.id)
-                    Text("Online audio · Peterson & Sams").font(.caption).foregroundColor(.secondary)
+                    Text(voice.saved.contains(e.id) ? "Saved for offline listening" : "Online · Save all audio in Speak")
+                        .font(.caption).foregroundColor(.secondary)
+                    Button("Practise speaking") { speak(e) }.frame(minHeight: 44)
                 }.card()
             } else { exercise(s,e) }
             if s.kind == "show" || session.correct != nil {
@@ -328,6 +340,7 @@ struct Guide: View {
                 Listen(voice: voice, id: e.id)
                 HStack {
                     Button("Source") { source = e }
+                    Button("Speak") { speak(e) }
                     Spacer()
                     Button(state.saved.contains(e.id) ? "Remove bookmark" : "Bookmark") {
                         if state.saved.contains(e.id) { state.saved.remove(e.id) }
@@ -346,7 +359,7 @@ struct Guide: View {
                 Text("Charra, e Mwaddib.").font(.title2).foregroundColor(sand)
                 Text("Yes, Muad’Dib. Listen for Charra, the word for yes, then the short e used to address someone. The dialogue notes gloss Mwaddib as desert mouse.")
                 Listen(voice: voice, id: dialogueClip)
-                Text("Production reference · Stilgar, line 157 · online").font(.caption)
+                Text("Production reference · Stilgar, line 157").font(.caption)
                 Link("See page 52 ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52")!)
                 Text("Film, novels and lore").font(.headline).foregroundColor(sand)
                 Text("Lessons use the film language documented by David J. Peterson and Jessie Sams. Frank Herbert’s glossary describes Chakobsa as a hunting language. Words in the original novels or later books need separate evidence before we use them in a film lesson.")
@@ -366,7 +379,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.1.2").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.2.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }

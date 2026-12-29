@@ -32,7 +32,7 @@ jobs:
       - run: ./gradlew validatePack testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assemblePreview
       - name: Allow this runner to use KVM
         run: sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm
-      - name: Exercise the greeting and activity recreation
+      - name: Exercise lesson resume, speaking and offline playback
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -76,6 +76,10 @@ jobs:
             swiftc apple/MuadDib.swiftpm/Engine.swift "tools/$test.swift" -o "$RUNNER_TEMP/$test"
             "$RUNNER_TEMP/$test"
           done
+      - name: Verify offline audio storage and recovery without network access
+        run: |
+          swiftc -target "$(uname -m)-apple-macosx14.0" apple/MuadDib.swiftpm/AudioStore.swift tools/AudioTests.swift -o "$RUNNER_TEMP/AudioTests"
+          "$RUNNER_TEMP/AudioTests"
       - name: Run XCUITest on an isolated iPad simulator
         run: |
           command -v xcodegen || brew install xcodegen
