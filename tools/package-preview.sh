@@ -20,9 +20,18 @@ cp "$apk" "$out/MuadDib-$version.apk"
 python3 - "$out" "$version" <<'PY'
 from pathlib import Path
 import sys, zipfile
-name = 'Setup-MuadDib.cmd'
-with zipfile.ZipFile(Path(sys.argv[1]) / ('MuadDib-Windows-' + sys.argv[2] + '.zip'), 'w') as archive:
-    archive.writestr(name, Path('tools/windows', name).read_text().replace('\n','\r\n'))
+
+out, version = Path(sys.argv[1]), sys.argv[2]
+deploy = 'Deploy-MuadDib.cmd'
+bundles = {'Windows': ['Setup-MuadDib.cmd', deploy], 'USB-Deploy': [deploy]}
+for label, names in bundles.items():
+    path = out / f'MuadDib-{label}-{version}.zip'
+    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in names:
+            script = Path('tools/windows', name).read_text(encoding='utf-8')
+            if not script.strip():
+                raise SystemExit(f'Empty launcher: {name}')
+            archive.writestr(name, script.replace('\n', '\r\n'))
 PY
 (
   cd "$out"

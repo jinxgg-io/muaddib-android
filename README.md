@@ -15,6 +15,10 @@ Progress stays on the device. There is no account, cloud sync, microphone, analy
 
 ## Android 8 and later
 
+**Install from Windows 11 over USB.** Extract the USB deployment ZIP from [Releases](https://github.com/jinxgg-io/muaddib-android/releases) or use [Deploy-MuadDib.cmd](tools/windows/Deploy-MuadDib.cmd) from a checkout. Connect one unlocked phone with USB debugging enabled and run the script. It downloads, verifies and opens the newest published APK, including previews. See the [USB guide](docs/previews.md#usb-deployment-from-windows-11) for first-time setup.
+
+### Build from source
+
 Open the repository root in Android Studio or install JDK 17, Android SDK platform 35 and build tools 34.0.0. Set ANDROID_HOME or configure local.properties. Use gradlew.bat on Windows.
 
 ```sh

@@ -8,7 +8,16 @@ Open [Releases](https://github.com/jinxgg-io/muaddib-android/releases) on the ph
 
 Android previews are non-debuggable builds signed with a build-local test certificate. Each build number has a separate app ID and progress database. A new numbered preview can coexist with older previews, but cannot import their progress automatically. Keep the old app installed to retain its data. Signing keys never enter the repository. Production signing and Play distribution are separate decisions.
 
-## Windows 11
+## USB deployment from Windows 11
+
+1. Extract `MuadDib-USB-Deploy-<version>.zip` from [Releases](https://github.com/jinxgg-io/muaddib-android/releases). The same [Deploy-MuadDib.cmd](../tools/windows/Deploy-MuadDib.cmd) ships in the Windows setup ZIP and lives in `tools/windows` in a checkout. For v0.1.1 and earlier, use the script from the main branch.
+2. Enable **USB debugging** in Developer options. Connect one unlocked Android phone with a USB data cable. Approve USB debugging only on a trusted computer.
+3. Double-click `Deploy-MuadDib.cmd`. If SDK tools are missing, the script offers verified downloads from Google. Approve any installation prompt on the phone.
+4. Look for **Verified installed** and then **Android confirmed the launch**. If it stops, the console shows the failed step. For connection problems, check the cable, debugging prompt and [Windows USB driver](https://developer.android.com/studio/run/oem-usb).
+
+Run the same script again for the newest published APK, including prereleases. The ZIP version identifies the script release. To test a particular older APK, use the manual installer above. The script checks the download's SHA-256, package ID and version, targets one USB connection, and never uninstalls an app or clears progress.
+
+## Android Studio on Windows 11
 
 1. Download the Windows ZIP from the release. Extract it and open `Setup-MuadDib.cmd`. You can [inspect the launcher](../tools/windows/Setup-MuadDib.cmd) before running it.
 2. Confirm installation in the console. WinGet starts the stable Android Studio installer and offers Git if missing. Finish the setup dialogs. If WinGet is unavailable, install from [Google](https://developer.android.com/studio) and install [Git for Windows](https://git-scm.com/download/win). Use **Help → Check for Updates** to check for newer stable patches.
@@ -17,7 +26,7 @@ Android previews are non-debuggable builds signed with a build-local test certif
 
 ## Maintainers
 
-The [checks workflow](../.github/workflows/check.yml) runs on pull requests, pushes to main, version tags and manual dispatch. The Android emulator runs a Compose UI test. The Apple job builds the SwiftUI sources and course in a generated Xcode project and runs XCUITest on a disposable iPad simulator. It does not sign an IPA or test the Swift Playground editor. Both engines consume [the same grading cases](../tests/shared/scoring.json). Windows CI checks clone setup and preservation of local edits, without installing the IDE.
+The [checks workflow](../.github/workflows/check.yml) runs on pull requests, pushes to main, version tags and manual dispatch. The Android emulator runs a Compose UI test. The Apple job builds the SwiftUI sources and course in a generated Xcode project and runs XCUITest on a disposable iPad simulator. It does not sign an IPA or test the Swift Playground editor. Both engines consume [the same grading cases](../tests/shared/scoring.json). Windows CI parses the USB script and checks clone setup and preservation of local edits. Packaging compares the script in both ZIPs with the source and includes both archives in `SHA256SUMS`.
 
 To cut a preview, bump the Android versionName and versionCode, Swift package displayVersion and bundleVersion, and both About labels. Add release notes in releases/vX.Y.Z.md. Never reuse a build number. Select one publication trigger.
 
