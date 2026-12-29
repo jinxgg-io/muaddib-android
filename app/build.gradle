@@ -7,22 +7,25 @@ android {
     namespace 'io.jinxgg.study'
     compileSdk 35
     defaultConfig {
-        applicationId 'io.jinxgg.study'
+        applicationId 'io.jinxgg.muaddib'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '0.2.0'
+        versionCode 5
+        versionName '0.2.1'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The upgrade rehearsal runs on an empty emulator with disposable signing keys.
+    // Normal Android Studio builds never compete with the installed release.
     buildTypes {
-        // Each preview gets its own sandbox and a build-local test certificate.
-        preview {
-            initWith release
-            applicationIdSuffix ".preview.v${android.defaultConfig.versionCode}"
-            signingConfig signingConfigs.debug
-            matchingFallbacks = ['release']
+        debug {
+            if (!project.hasProperty('upgradeFixture')) applicationIdSuffix '.debug'
         }
     }
+    if (project.hasProperty('upgradeFixture')) {
+        defaultConfig.versionCode = defaultConfig.versionCode - 1
+        defaultConfig.versionName = '0.0.0-fixture'
+    }
+    // The release APK stays unsigned until the isolated publishing job.
     sourceSets.main.assets.srcDir("../apple/MuadDib.swiftpm/Resources")
     buildFeatures { compose true }
     compileOptions {

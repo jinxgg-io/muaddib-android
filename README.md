@@ -27,7 +27,13 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 
 ## Android 8 and later
 
-**Install from Windows 11 over USB.** Extract the USB deployment ZIP from [Releases](https://github.com/jinxgg-io/muaddib-android/releases) or use [Deploy-MuadDib.cmd](tools/windows/Deploy-MuadDib.cmd) from a checkout. Connect one unlocked phone with USB debugging enabled and run the script. It downloads, verifies and opens the newest published APK, including previews. See the [USB guide](docs/previews.md#usb-deployment-from-windows-11) for first-time setup.
+**From v0.2.1 onward** install the APK over the existing app or reuse the new Windows USB launcher. Keep the app installed. In-place updates retain the Room database, bookmarks, in-progress lesson and private reference files. Only missing or changed clips require a download.
+
+**Leaving a numbered preview** takes one new installation. Versions up to v0.2.0 cannot export their private data. Keep your older preview for reference. On the new app, use **Learn → Moving from an older preview?** to manually mark finished lessons and bookmarks and optionally fetch the audio once. Past answers and review dates cannot be imported. The selected lessons get new reviews starting tomorrow.
+
+**Install from Windows 11 over USB.** Extract the USB deployment ZIP from a [release](https://github.com/jinxgg-io/muaddib-android/releases) starting with v0.2.1 or use the new [Deploy-MuadDib.cmd](tools/windows/Deploy-MuadDib.cmd). Connect one unlocked phone with USB debugging enabled and run the script.
+
+**Repository owner** — Before publishing v0.2.1 run [Enable-Updates.cmd](tools/windows/Enable-Updates.cmd) once on your Windows PC. See [setting up releases](docs/previews.md#one-time-signing-setup-for-jinxgg-io) for key custody and recovery.
 
 ### Build from source
 
@@ -38,7 +44,7 @@ Open the repository root in Android Studio or install JDK 17, Android SDK platfo
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The first build needs internet access to resolve dependencies. The debug APK is signed with the build machine’s local debug key. A different signing key cannot update an existing installation. Uninstalling clears local progress. Do not commit keys.
+The first build needs internet access to resolve dependencies. Android Studio uses a separate debug app ID. Local development installs leave release data alone. Do not commit keys.
 
 ## iPad and iPhone
 

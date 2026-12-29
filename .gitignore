@@ -18,3 +18,9 @@ xcuserdata/
 *.mobileprovision
 .env*
 tests/apple/*.xcodeproj/
+*.pfx
+*.pkcs12
+*.key
+*.pem
+keystore.properties
+__pycache__/

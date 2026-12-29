@@ -154,14 +154,15 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.2.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.2.1",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
+                            PreviousPreview(course,study,today,update)
                             course.lessons.forEachIndexed { i,l ->
                                 Panel {
-                                    Label("0${i+1}   /   " + if (i in study.completed) "Complete" else "Encounter")
+                                    Label("${(i+1).toString().padStart(2,'0')}   /   " + if (i in study.completed) "Complete" else "Encounter")
                                     Heading(l.title)
                                     Text(l.goal)
                                     Action(if (r?.lesson == i && r.step != null) "Continue" else if (i in study.completed) "Practise again" else "Begin") { open(i) }

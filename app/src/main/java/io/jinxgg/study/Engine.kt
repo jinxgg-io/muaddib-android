@@ -106,3 +106,15 @@ data class Study(
 
     fun nextDate() = progress.values.minOfOrNull { it.due }?.let { LocalDate.ofEpochDay(it) }
 }
+
+// v0.2.0 cannot export its private database. Only carry over the user's own selections.
+// No past answers are inferred. Existing review dates and active attempts always win.
+fun Study.markPrevious(course: Course, lessons: Set<Int>, bookmarks: Set<String>, today: Long): Study {
+    val added = lessons.filter { it in course.lessons.indices && it !in completed }.toSet()
+    val schedule = added.flatMap { course.lessons[it].steps }.filter { it.kind != "show" }
+        .associate { it.key(course.entry(it.id)) to Progress(0, today + 1) }
+    val untouched = run != null && run.lesson in added && run.index == 0 &&
+        run.draft.isEmpty() && run.first.isEmpty() && run.correct == null && !run.hinted
+    return copy(completed = completed + added, saved = saved + bookmarks.intersect(course.items.map { it.id }.toSet()),
+        progress = schedule + progress, run = if (untouched) null else run)
+}

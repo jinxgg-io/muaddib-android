@@ -2,13 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 sdk="$ANDROID_HOME/build-tools/34.0.0"
-apk=app/build/outputs/apk/preview/app-preview.apk
+apk=${1:?Pass the verified signed APK}
+expected=${2:?Pass the pinned signer SHA-256}
+[[ $expected =~ ^[0-9a-f]{64}$ ]]
+cert=$("$sdk/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+[[ $cert == "$expected" ]] || { echo "Wrong Android signing key" >&2; exit 1; }
 "$sdk/apksigner" verify --verbose "$apk"
 badging=$("$sdk/aapt" dump badging "$apk")
 version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
 code=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" <<< "$badging")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $code =~ ^[0-9]+$ ]]
-grep -Fq "name='io.jinxgg.study.preview.v$code'" <<< "$badging"
+[[ $code -ge 5 ]]
+grep -Fq "package: name='io.jinxgg.muaddib'" <<< "$badging"
 grep -Fq "uses-permission: name='android.permission.RECORD_AUDIO'" <<< "$badging"
 grep -Fq '.microphone(purposeString:' apple/MuadDib.swiftpm/Package.swift
 if unzip -Z1 "$apk" | grep -Ei '\.(mp3|m4a)$'; then exit 1; fi
@@ -21,6 +26,8 @@ done
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$apk" "$out/MuadDib-$version.apk"
+printf '{"applicationId":"io.jinxgg.muaddib","versionCode":%s,"versionName":"%s","signerSha256":"%s"}\n' \
+  "$code" "$version" "$cert" > "$out/Android-update.json"
 (cd apple && zip -qr "$out/MuadDib-iPad-$version.zip" MuadDib.swiftpm/Resources MuadDib.swiftpm/*.swift)
 python3 - "$out" "$version" <<'PY'
 from pathlib import Path
@@ -41,9 +48,11 @@ PY
 (
   cd "$out"
   zip -q -0 "MuadDib-Android-$version.zip" "MuadDib-$version.apk"
-  sha256sum ./*.apk ./*.zip > SHA256SUMS
+  sha256sum ./*.apk ./*.zip ./Android-update.json > SHA256SUMS
   sha256sum -c SHA256SUMS
 )
-mkdir -p build/previews
-cp "$out"/* build/previews/
+dest=${PREVIEW_DIR:-build/previews/$version}
+mkdir -p "$dest"
+[[ -z "$(ls -A "$dest")" ]] || { echo "Use an empty package directory" >&2; exit 1; }
+cp "$out"/* "$dest/"
 printf 'version=%s\n' "$version" >> "${GITHUB_OUTPUT:-/dev/stdout}"

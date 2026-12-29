@@ -31,6 +31,22 @@ class EngineTest {
         }
     }
 
+    @Test fun previousPreviewIsAdditiveAndStartsFreshReviews() {
+        val first = Study(saved = setOf("CCE_1")).start(course,0,9)
+        val restored = first.markPrevious(course,setOf(0,100),setOf("CCE_3","invalid"),9)
+        assertEquals(setOf(0),restored.completed)
+        assertEquals(setOf("CCE_1","CCE_3"),restored.saved)
+        assertNull(restored.run)
+        assertTrue(restored.due(course,9).isEmpty())
+        assertEquals(5,restored.due(course,10).size)
+        assertTrue(restored.progress.values.all { it == Progress(0,10) })
+        assertEquals(restored,restored.markPrevious(course,setOf(0),emptySet(),12))
+        val active = first.advance().answer(course,"Hello",9)
+        val merged = active.markPrevious(course,setOf(0),emptySet(),14)
+        assertEquals(active.run,merged.run)
+        assertEquals(Progress(1,10),merged.progress["CCE_1/1/read"])
+    }
+
     @Test fun matching() {
         assertTrue(typing().answer(course,"  sA FAD LA ",0).run!!.correct!!)
         assertFalse(typing().answer(course,"sa faadla",0).run!!.correct!!)

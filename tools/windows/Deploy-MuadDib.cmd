@@ -122,13 +122,12 @@ function Get-ReleaseApk {
 function Get-ApkInfo([string]$path, [string]$version) {
     $badging = (& $aapt dump badging $path) -join [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) { throw 'Android Build Tools could not inspect the APK.' }
-    if ($badging -notmatch "(?m)^package: name='(io\.jinxgg\.study(?:\.preview\.v\d+)?)' versionCode='(\d+)' versionName='([^']+)'") {
-        throw 'Unexpected Android package. No app was installed.'
+    if ($badging -cnotmatch "(?m)^package: name='(io\.jinxgg\.muaddib)' versionCode='(\d+)' versionName='([^']+)'") {
+        throw 'No compatible release yet. Wait for v0.2.1 or later. No versioned preview was installed.'
     }
     $package = $Matches[1]
     $code = $Matches[2]
-    if ($Matches[3] -cne $version) { throw 'APK version does not match the GitHub release.' }
-    if ($package -cne 'io.jinxgg.study' -and $package -cne "io.jinxgg.study.preview.v$code") { throw 'Unexpected preview ID.' }
+    if ($Matches[3] -cne $version -or [int]$code -lt 5) { throw 'APK version does not match the update series.' }
     if ($badging -cnotmatch "(?m)^launchable-activity: name='(io\.jinxgg\.study\.[a-zA-Z0-9_.]+)'") { throw 'No expected launcher activity in the APK.' }
     $activity = $Matches[1]
     if ($badging -notmatch "(?m)^sdkVersion:'(\d+)'") { throw 'APK minimum Android version missing.' }
@@ -219,10 +218,19 @@ try {
     $stage = 'installation'
     Write-Host "[3/5] Checking $pkg on $model..."
     if ((Read-Phone get-state) -ne 'device') { throw 'Phone disconnected. Reconnect and retry.' }
+    $prior = Invoke-Bridge -t $transport shell dumpsys package $pkg
+    if ($prior.Code -ne 0) { throw 'Cannot check installed version. Reconnect the phone and retry.' }
+    $installedCode = 0
+    if ($prior.Text -match '(?m)^\s*versionCode=(\d+)\b') { $installedCode = [int]$Matches[1] }
+    if ($installedCode -gt [int]$info.Code) { throw 'A newer build is already installed. No downgrade attempted.' }
+    if ($installedCode -eq 0) {
+        Write-Host 'First install for this update series. Older previews stay installed with their own data.'
+    }
     if (Test-ExistingApk $pkg $release.Sha256) {
         Write-Host 'The identical APK is already installed. Skipping reinstall.'
     } else {
-        Write-Host 'Installing. Approve any prompt on your phone.'
+        if ($installedCode -gt 0) { Write-Host "Updating in place from build $installedCode. Approve any prompt." }
+        else { Write-Host 'Installing. Approve any prompt on your phone.' }
         $install = Invoke-Bridge -t $transport install -r $release.Path
         if ($install.Code -ne 0 -or $install.Text -notmatch '(?m)^Success\s*$' -or $install.Text -match 'Failure \[') {
             throw ($install.Text + [Environment]::NewLine + (Get-InstallHint $install.Text))
