@@ -1,0 +1,24 @@
+name: Content correction
+description: Identify the expression and revision that need review
+title: "[Course] "
+labels: [documentation]
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Source entry and revision
+      placeholder: "CCE_1, revision 1"
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Field to review
+      options: [Meaning, Spelling, Stress, Prompt, Attribution]
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Public reference link and locator
+      description: Link to the supporting material. Please avoid uploading media or personal files.

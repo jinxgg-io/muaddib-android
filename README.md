@@ -1,5 +1,7 @@
 # Muad’Dib · Learn Chakobsa
 
+[Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
+
 An independent fan project for studying film Chakobsa. The prototype has two native clients, one shared course and no server. It works offline. Opening an external reference launches the system browser.
 
 ## Try it

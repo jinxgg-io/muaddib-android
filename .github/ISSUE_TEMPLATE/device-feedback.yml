@@ -1,0 +1,49 @@
+name: Device test feedback
+description: Report a problem installing or using the prototype
+title: "[Device] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Omit personal information, device identifiers, passwords and signing material.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Android, iPadOS, iOS, Windows]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Device model, OS and app version
+      placeholder: "Pixel 8, Android 15, v0.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Download or setup
+        - Greeting lesson
+        - Courtesy lesson
+        - Progress or review
+        - Dictionary and flashcards
+        - Explore
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include whether you were offline and whether you used a hint.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true

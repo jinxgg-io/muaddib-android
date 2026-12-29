@@ -25,8 +25,9 @@ if exist "%PROJECT%\" goto check
 git clone --branch main --single-branch "%REPO%" "%PROJECT%" || goto failed
 
 :check
-if not exist "%PROJECT%\.git\" goto conflict
-git -C "%PROJECT%" remote get-url origin | findstr /L /X /C:"%REPO%" >nul || goto conflict
+if not exist "%PROJECT%\.git" goto conflict
+git -C "%PROJECT%" config --local --get remote.origin.url "^https://github[.]com/jinxgg-io/muaddib-android[.]git$" >nul
+if errorlevel 1 goto conflict
 if not exist "%PROJECT%\settings.gradle" goto conflict
 if not exist "%PROJECT%\gradlew.bat" goto conflict
 echo Project ready in "%PROJECT%"

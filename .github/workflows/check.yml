@@ -93,6 +93,11 @@ jobs:
           Set-Content $marker 'local edit'
           & .\tools\windows\Setup-MuadDib.cmd --prepare
           if ($LASTEXITCODE -ne 0 -or (Get-Content $marker -Raw).Trim() -ne 'local edit') { throw 'Local edit lost' }
+          $env:MUADDIB_PROJECT = Join-Path $env:RUNNER_TEMP 'Unrelated folder'
+          New-Item -ItemType Directory -Path $env:MUADDIB_PROJECT | Out-Null
+          & .\tools\windows\Setup-MuadDib.cmd --prepare
+          if ($LASTEXITCODE -eq 0) { throw 'Unrelated folder accepted' }
+          exit 0
   release:
     if: >-
       github.repository == 'jinxgg-io/muaddib-android' &&
