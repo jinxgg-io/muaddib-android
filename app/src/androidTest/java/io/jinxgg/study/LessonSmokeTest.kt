@@ -20,10 +20,14 @@ class LessonSmokeTest {
 
     @Test fun firstAnswerSurvivesRecreation() {
         find("Sa fadla")
+        find("Listen").assertHasClickAction()
+        find("Slow 0.75×").assertHasClickAction()
         find("Continue").performClick()
         find("What does this mean?")
+        ui.onNodeWithText("Listen").assertDoesNotExist()
         find("Hello").performClick()
         find("Correct")
+        find("Listen").assertHasClickAction()
         ui.activityRule.scenario.recreate()
         find("Correct")
         find("Continue").performClick()

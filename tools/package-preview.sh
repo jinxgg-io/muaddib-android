@@ -12,7 +12,9 @@ grep -Fq "name='io.jinxgg.study.preview.v$code'" <<< "$badging"
 if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
 grep -Fq "displayVersion: \"$version\"" apple/MuadDib.swiftpm/Package.swift
 grep -Fq "bundleVersion: \"$code\"" apple/MuadDib.swiftpm/Package.swift
-unzip -p "$apk" assets/course.json | cmp - apple/MuadDib.swiftpm/Resources/course.json
+for asset in course.json SandsDisplay.ttf; do
+  unzip -p "$apk" "assets/$asset" | cmp - "apple/MuadDib.swiftpm/Resources/$asset"
+done
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$apk" "$out/MuadDib-$version.apk"

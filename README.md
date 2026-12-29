@@ -2,16 +2,17 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. The prototype has two native clients, one shared course and no server. It works offline. Opening an external reference launches the system browser.
+An independent fan project for studying film Chakobsa. Android and iPad share one course. Lessons and review work offline. Optional pronunciation plays from the creators’ website when you tap Listen or Slow. Reference links open in your browser.
 
 ## Try it
 
 1. **Meet a traveller** teaches a greeting and farewell. The learner chooses a meaning, identifies stress and recalls the words from memory.
 2. **Thank your hosts** introduces polite requests and responses, including the distinction between thanking one person and a group.
-3. Come back the following day for a review. Use the dictionary to bookmark expressions and the Review tab to practise with flashcards.
-4. Explore discusses a chant. Its interpretations never affect a score.
+3. **Answer a question** covers yes, no, maybe and admitting uncertainty. Play a recording, repeat aloud and compare the stressed syllables.
+4. Come back the following day for a review. Use the dictionary to bookmark expressions and the Review tab to practise with flashcards.
+5. **Explore** pairs a production dialogue recording with a translation, links to the listening library and separates reading notes from scored vocabulary.
 
-Progress stays on the device. There is no account, cloud sync, microphone, analytics or in-app download. The prototype uses written stress cues. It contains no third-party audio, fonts, film artwork or soundtrack. Script lessons, recordings, backup and reminders are outside M0–M2.
+Progress stays on the device. The app uses no account, cloud sync, microphone or analytics. Tapping playback contacts dedalvs.com for the selected MP3. The server receives a normal network request, including your IP address. No speech recordings or film soundtrack are bundled. The app does not score speech.
 
 ## Android 8 and later
 
@@ -49,6 +50,7 @@ swiftc apple/MuadDib.swiftpm/Engine.swift tools/EngineTests.swift -o /tmp/study-
 | app/src/main/java/io/jinxgg/study | Compose UI, Kotlin engine, Room journal and view model |
 | apple/MuadDib.swiftpm | SwiftUI application, Swift engine and local snapshot |
 | apple/MuadDib.swiftpm/Resources/course.json | Shared pack bundled by both platforms |
+| apple/MuadDib.swiftpm/Resources/SandsDisplay.ttf | Original geometric capitals for the wordmark and section headings on both platforms |
 | tools/validate.gradle | Build-time course checks and a negative test for unreviewed content |
 | tools/EngineTests.swift and app/src/test | Recall, retry, persistence and scheduling tests |
 
@@ -60,11 +62,12 @@ The two engines use the same exercise definitions. Keep intervals and scoring te
 - Leave mid-question and reopen after process termination. Check the draft, retry order and bookmarks.
 - Check the next-day review before viewing any answers. Verify a corrected retry does not increase first-try recall.
 - Try large text, screen-reader navigation, rotation, iPad split view and the software keyboard.
+- While online, compare normal and slow playback. Switch screens during playback, then retry offline. Text exercises should still work.
 - Ask five beginners to try both sessions. Target four completing the first lesson unaided and recalling at least one expression the next day. This is a target, not a measured result.
 
 ## Sources and scope
 
-The six brief study examples are cross-checked against [Common Chakobsa Expressions](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf), David J. Peterson and Jessie Sams, p. 1, entries CCE_1, CCE_3 and CCE_7–CCE_10. The review flag records a source comparison by Codex. It does not imply creator endorsement, human linguistic review or a redistribution licence.
+The ten brief study examples are cross-checked against [Common Chakobsa Expressions](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf), David J. Peterson and Jessie Sams, p. 1, entries CCE_1, CCE_3 and CCE_7–CCE_14. See the [source notes](docs/language-sources.md) for recording IDs, dialogue references and how the books relate to the course. The review flag records a source comparison by Codex. It does not imply creator endorsement, human linguistic review or a redistribution licence.
 
 Explore links to [Classic FM reporting](https://www.classicfm.com/composers/zimmer/dune-3-chant-lyrics-explained-lsd/) and [community discussion](https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/). No speculative translations enter the course.
 

@@ -33,7 +33,7 @@ struct Course: Codable {
     static func load(_ data: Data) throws -> Course {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
-              c.lessons.count == 2, c.items.allSatisfy({ $0.reviewed }),
+              c.lessons.count >= 3, c.items.allSatisfy({ $0.reviewed }),
               c.lessons.flatMap({ $0.steps }).allSatisfy({ s in
                   c.items.contains { $0.id == s.id }
               }) else { throw CocoaError(.fileReadCorruptFile) }

@@ -3,9 +3,9 @@ def checkCourse = { course ->
     assert course.category == 'Creator documented'
     assert course.reviewer && course.source.startsWith('https://') && course.credits && course.reuse
     assert course.items*.id.toSet().size() == course.items.size()
-    assert course.lessons.size() == 2
+    assert course.lessons.size() >= 3
     course.items.each { row ->
-        assert row.reviewed == true && row.id ==~ /CCE_\d+/
+        assert row.reviewed == true && row.id ==~ /CCE_([1-9]|1[0-9]|20)/
         assert row.revision >= 1 && row.text && row.meaning && row.stress && row.cue && row.usage
         assert course.lessons.any { lesson -> lesson.steps.any { it.kind == "type" && it.id == row.id } }
     }

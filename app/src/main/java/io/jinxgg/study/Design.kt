@@ -79,3 +79,23 @@ fun Choice(text: String, onClick: () -> Unit) {
         Text(text,color = Paper,fontSize = 17.sp)
     }
 }
+
+@Composable
+private fun displayFont(): FontFamily {
+    val assets = androidx.compose.ui.platform.LocalContext.current.assets
+    return remember(assets) {
+        FontFamily(android.graphics.Typeface.createFromAsset(assets, "SandsDisplay.ttf"))
+    }
+}
+
+@Composable
+fun Wordmark(modifier: Modifier = Modifier) {
+    Text("MUAD’DIB", modifier = modifier, color = Sand, fontFamily = displayFont(), fontSize = 21.sp,
+        letterSpacing = 1.5.sp, maxLines = 1, softWrap = false)
+}
+
+@Composable
+fun DisplayTitle(title: String) {
+    Text(title.uppercase(), color = Paper, fontFamily = displayFont(), fontSize = 24.sp,
+        lineHeight = 32.sp, letterSpacing = 1.sp)
+}

@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 
 @main
 struct MuadDibApp: App {
@@ -8,6 +9,9 @@ struct MuadDibApp: App {
         #else
         let assets = Bundle.main
         #endif
+        if let font = assets.url(forResource: "SandsDisplay", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil)
+        }
         guard let url = assets.url(forResource: "course", withExtension: "json"),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? Course.load(data)
@@ -99,6 +103,7 @@ private extension View {
 struct Guide: View {
     let course: Course
     @State private var state: Study
+    @StateObject private var voice = Pronunciation()
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
@@ -152,8 +157,14 @@ struct Guide: View {
             page { dictionary }.tabItem { Label("Dictionary",systemImage: "book") }.tag(3)
         }
         .tint(sand)
-        .onChange(of: phase) { _ in day = dayNumber() }
-        .onChange(of: tab) { _ in day = dayNumber() }
+        .onChange(of: phase) { value in
+            if value != .active { voice.stop() }
+            day = dayNumber()
+        }
+        .onChange(of: tab) { _ in voice.stop(); day = dayNumber() }
+        .onChange(of: explore) { _ in voice.stop() }
+        .onChange(of: session.index) { _ in voice.stop() }
+        .onChange(of: search) { _ in voice.stop() }
         .onChange(of: state) { snapshot in
             if let data = try? JSONEncoder().encode(snapshot) { UserDefaults.standard.set(data, forKey: storageKey) }
         }
@@ -179,7 +190,7 @@ struct Guide: View {
         ScrollView {
             VStack(alignment: .leading,spacing: 18) {
                 HStack {
-                    Text("MUAD’DIB").font(.caption.bold()).tracking(2).foregroundColor(sand)
+                    Text("MUAD’DIB").font(.custom("SandsDisplay-Regular", size: 21, relativeTo: .title3)).tracking(1.5).lineLimit(1).minimumScaleFactor(0.65).foregroundColor(sand)
                     Spacer()
                     Button("Explore ↗") { explore = true }.frame(minHeight: 48)
                 }
@@ -200,7 +211,9 @@ struct Guide: View {
                     Text(e.text).heading()
                     Text(e.meaning).font(.title2).foregroundColor(sand)
                     Text(e.stress).font(.title3)
-                    Text("Capitals mark stress").foregroundColor(.secondary)
+                    Text("Capitals mark stress. Listen, then repeat aloud.").foregroundColor(.secondary)
+                    Listen(voice: voice, id: e.id)
+                    Text("Online audio · Peterson & Sams").font(.caption).foregroundColor(.secondary)
                 }.card()
             } else { exercise(s,e) }
             if s.kind == "show" || session.correct != nil {
@@ -209,7 +222,7 @@ struct Guide: View {
             }
         } else if due > 0 {
             Dunes()
-            Text("Welcome back").heading()
+            Text("WELCOME BACK").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
             Text("Start with what you remember. You can revisit your cards afterwards.")
             Action("Review due skills") { open(-1) }
         } else {
@@ -226,7 +239,7 @@ struct Guide: View {
                 Action(course.lessons[n].title) { open(n) }
             }
             if session.lesson >= 0 { Action("Practise again") { open(session.lesson) } }
-            Button("Explore the chant") { explore = true }
+            Button("Explore film dialogue") { explore = true }
         }
     }
 
@@ -242,6 +255,7 @@ struct Guide: View {
                 Text(e.text).heading()
                 Text(e.meaning + " · " + e.stress)
                 Text(e.usage)
+                Listen(voice: voice, id: e.id)
             }.card()
         } else if s.kind == "type" {
             TextField("Type in Chakobsa",text: $state.session.draft)
@@ -267,7 +281,7 @@ struct Guide: View {
 
     @ViewBuilder var learn: some View {
         Dunes()
-        Text("Your path").heading()
+        Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
         ForEach(course.lessons.indices,id: \.self) { i in
             let l = course.lessons[i]
             VStack(alignment: .leading,spacing: 14) {
@@ -280,7 +294,7 @@ struct Guide: View {
     }
 
     @ViewBuilder var review: some View {
-        Text("Review").heading()
+        Text("REVIEW").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
         Text("\(due) skills due · " + nextDate)
         if session.lesson == -1 && session.step != nil { Action("Resume review") { tab = 0 } }
         else if due > 0 { Action("Start review") { open(-1) } }
@@ -292,7 +306,7 @@ struct Guide: View {
             let e = deck[card % deck.count]
             VStack(alignment: .leading,spacing: 16) {
                 Text(flipped ? e.text : e.meaning).heading()
-                if flipped { Text(e.stress) }
+                if flipped { Text(e.stress); Listen(voice: voice, id: e.id) }
                 Button(flipped ? "Hide" : "Flip") { flipped.toggle() }.frame(minHeight: 48)
                 Action("Next card") { flipped = false; card += 1 }
             }.card()
@@ -300,7 +314,7 @@ struct Guide: View {
     }
 
     @ViewBuilder var dictionary: some View {
-        Text("Dictionary").heading()
+        Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
         TextField("English or Chakobsa",text: $search).textFieldStyle(.roundedBorder).autocorrectionDisabled()
         let hits = course.items.filter {
             search.isEmpty || normalized($0.text + $0.meaning).contains(normalized(search))
@@ -311,6 +325,7 @@ struct Guide: View {
                 Text(e.text).heading()
                 Text(e.meaning)
                 Text(e.stress).foregroundColor(sand)
+                Listen(voice: voice, id: e.id)
                 HStack {
                     Button("Source") { source = e }
                     Spacer()
@@ -327,6 +342,23 @@ struct Guide: View {
         ScrollView {
             VStack(alignment: .leading,spacing: 20) {
                 Dunes()
+                Text("What’s in a name?").heading()
+                Text("Charra, e Mwaddib.").font(.title2).foregroundColor(sand)
+                Text("Yes, Muad’Dib. Listen for Charra, the word for yes, then the short e used to address someone. The dialogue notes gloss Mwaddib as desert mouse.")
+                Listen(voice: voice, id: dialogueClip)
+                Text("Production reference · Stilgar, line 157 · online").font(.caption)
+                Link("See page 52 ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52")!)
+                Text("Film, novels and lore").font(.headline).foregroundColor(sand)
+                Text("Lessons use the film language documented by David J. Peterson and Jessie Sams. Frank Herbert’s glossary describes Chakobsa as a hunting language. Words in the original novels or later books need separate evidence before we use them in a film lesson.")
+                Link("Pronunciation guide ↗",destination: URL(string:"https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf")!)
+                Text("Desert vocabulary").font(.headline).foregroundColor(sand)
+                Text("lekis   ·   dune\nnoqij   ·   sandworm\nmahdi   ·   messiah").lineSpacing(8)
+                Text("Reading only · outside the scored lessons").font(.caption)
+                Link("Vocabulary sheet ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/misc/some_vocab.pdf")!)
+                Text("Listening library").font(.headline).foregroundColor(sand)
+                Text("Follow along with all 20 reference recordings. The numbers on the phrase sheet match the audio filenames.")
+                Link("Phrase sheet ↗",destination: URL(string:course.source)!)
+                Link("All 20 recordings ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/misc/audio/")!)
                 Text("What does the chant mean?").heading()
                 Text("What we can check").font(.headline).foregroundColor(sand)
                 Text("A transcription records one reading of the sounds. Music can stretch a vowel across several beats. The written form alone cannot settle the meaning.")
@@ -334,7 +366,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.1.1").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.1.2").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }

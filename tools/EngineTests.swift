@@ -11,7 +11,7 @@ struct Tests {
         precondition(normalized("Sa   FADla") == normalized("sa fadla"))
         precondition(normalized("Chivrassha") != normalized("Chivrasha"))
         var state = Study()
-        for lesson in [0,1,-1] {
+        for lesson in Array(c.lessons.indices) + [-1] {
             let day = lesson == -1 ? 3 : 2
             state.start(c, lesson, day)
             while let s = state.session.step {
@@ -20,7 +20,7 @@ struct Tests {
                 state.advance()
             }
         }
-        precondition(state.progress.count == 14 && state.completed == [0,1])
+        precondition(state.progress.count == 22 && state.completed == Set(c.lessons.indices))
         precondition(state.progress.values.allSatisfy { $0.due == 6 && $0.stage == 2 })
         state.start(c,-1,6)
         let s = state.session.step!

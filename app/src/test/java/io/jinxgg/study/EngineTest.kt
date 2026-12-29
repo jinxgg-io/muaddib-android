@@ -13,6 +13,17 @@ class EngineTest {
     private val key = a.key(course.entry(a.id))
     private fun typing() = Study(run = Run(0,listOf(a,b)))
 
+    @Test fun creatorAudioOnly() {
+        assertEquals(10, course.items.size)
+        course.items.forEach {
+            assertEquals("https://dedalvs.com/work/dune-part-two/misc/audio/${it.id}.mp3", audioUrl(it.id))
+        }
+        assertEquals("https://dedalvs.com/work/dune-part-two/audio/STILGAR_DUNE2_157.mp3", audioUrl(DialogueClip))
+        for (invalid in listOf("CCE_0", "CCE_21", "../other", "https://example.com")) {
+            assertTrue(runCatching { audioUrl(invalid) }.isFailure)
+        }
+    }
+
     @Test fun matching() {
         assertTrue(typing().answer(course,"  sA FAD LA ",0).run!!.correct!!)
         assertFalse(typing().answer(course,"sa faadla",0).run!!.correct!!)
@@ -53,9 +64,9 @@ class EngineTest {
         assertEquals(s,s.answer(course,"wrong",2))
         assertEquals(s,gson.fromJson(gson.toJson(s),Study::class.java))
     }
-    @Test fun bothEncountersAndDueReview() {
+    @Test fun allEncountersAndDueReview() {
         var s = Study()
-        for (i in listOf(0,1,-1)) {
+        for (i in course.lessons.indices + (-1)) {
             val today = if (i == -1) 3L else 2L
             s = s.start(course,i,today)
             assertEquals(i,s.run!!.lesson)
@@ -65,8 +76,8 @@ class EngineTest {
                 s = s.answer(course,correct,today).advance()
             }
         }
-        assertEquals(setOf(0,1),s.completed)
-        assertEquals(14,s.progress.size)
+        assertEquals(course.lessons.indices.toSet(),s.completed)
+        assertEquals(22,s.progress.size)
         assertTrue(s.progress.values.all { it == Progress(2,6) })
     }
 }

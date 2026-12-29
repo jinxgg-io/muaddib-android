@@ -21,6 +21,12 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private val voice = Pronunciation()
+    override fun onStop() {
+        voice.stop()
+        super.onStop()
+    }
+
     private val model by viewModels<StudyModel>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +37,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = Palette) {
                 val state by model.state.collectAsState()
-                state?.let { Guide(model.course, it, model::update) }
+                CompositionLocalProvider(LocalVoice provides voice) {
+                    state?.let { Guide(model.course, it, model::update) }
+                }
             }
         }
     }
@@ -90,13 +98,39 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Label("Muad’Dib")
+                        Wordmark(Modifier.weight(1f, fill = false))
                         TextButton({ article = !article }) { Text(if (article) "Close" else "Explore  ↗") }
                     }
                     when {
                         article -> {
                             Dunes()
-                            Label("Field notes   /   01")
+                            Label("Film dialogue   /   01")
+                            Heading("What’s in a name?")
+                            Panel {
+                                Text("Charra, e Mwaddib.",color = Sand,fontSize = 23.sp)
+                                Text("Yes, Muad’Dib. Listen for Charra, the word for yes, then the short e used to address someone. The dialogue notes gloss Mwaddib as desert mouse.")
+                                Listen(DialogueClip)
+                                Text("Production reference · Stilgar, line 157 · online",color = Mist)
+                                TextButton({ link("https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=52") }) { Text("See page 52 ↗") }
+                            }
+                            Panel {
+                                Label("Film, novels and lore")
+                                Text("Lessons use the film language documented by David J. Peterson and Jessie Sams. Frank Herbert’s glossary describes Chakobsa as a hunting language. Words in the original novels or later books need separate evidence before we use them in a film lesson.")
+                                TextButton({ link("https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf") }) { Text("Pronunciation guide ↗") }
+                            }
+                            Panel {
+                                Label("Desert vocabulary")
+                                Text("lekis   ·   dune\nnoqij   ·   sandworm\nmahdi   ·   messiah", lineHeight = 30.sp)
+                                Text("Reading only · outside the scored lessons", color = Mist)
+                                TextButton({ link("https://dedalvs.com/work/dune-part-two/misc/some_vocab.pdf") }) { Text("Vocabulary sheet ↗") }
+                            }
+                            Panel {
+                                Label("Listening library")
+                                Text("Follow along with all 20 reference recordings. The numbers on the phrase sheet match the audio filenames.")
+                                TextButton({ link(course.source) }) { Text("Phrase sheet ↗") }
+                                TextButton({ link("https://dedalvs.com/work/dune-part-two/misc/audio/") }) { Text("All 20 recordings ↗") }
+                            }
+                            Label("Field notes   /   02")
                             Heading("What does the chant mean?")
                             Panel {
                                 Label("What we can check")
@@ -108,11 +142,11 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.1.1",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.1.2",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
-                            Heading("Your path")
+                            DisplayTitle("Your path")
                             course.lessons.forEachIndexed { i,l ->
                                 Panel {
                                     Label("0${i+1}   /   " + if (i in study.completed) "Complete" else "Encounter")
@@ -123,7 +157,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             }
                         }
                         page == 2 -> {
-                            Heading("Review")
+                            DisplayTitle("Review")
                             Panel {
                                 Label("${due.size} skills due")
                                 Text(study.nextDate()?.let { "Earliest review · $it" } ?: "Your first review appears after a question.")
@@ -145,13 +179,13 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                     val e = course.entry(id)
                                     Text("${e.text}   ·   ${e.meaning}")
                                 }
-                            } else Heading("Welcome back")
+                            } else DisplayTitle("Welcome back")
                             Text(study.nextDate()?.let { "Next review · $it" } ?: "Begin a lesson.",color = Mist)
                             if (due.isNotEmpty()) Action("Review ${due.size} due skills") { open(-1) }
                             val next = course.lessons.indices.firstOrNull { it !in study.completed }
                             if (next != null) Action(course.lessons[next].title) { open(next) }
                             if (r != null && due.isEmpty() && r.lesson >= 0) Choice("Practise again") { open(r.lesson) }
-                            Choice("Explore the chant") { article = true }
+                            Choice("Explore film dialogue") { article = true }
                         }
                     }
                 }
@@ -160,7 +194,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     }
     source?.let { id ->
         AlertDialog(onDismissRequest = { source = null }, title = { Text(course.entry(id).text) },
-            text = { Text("${course.category}\n\n${course.credits}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. This prototype uses written cues.") },
+            text = { Text("${course.category}\n\n${course.credits}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. Listen plays the matching reference recording from dedalvs.com.") },
             confirmButton = { TextButton({ link(course.source) }) { Text("Open PDF ↗") } },
             dismissButton = { TextButton({ source = null }) { Text("Close") } })
     }
@@ -187,7 +221,9 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, source: (St
             Heading(e.text)
             Text(e.meaning,color = Sand,fontSize = 21.sp)
             Text(e.stress,fontSize = 18.sp)
-            Text("Capitals mark stress",color = Mist)
+            Text("Capitals mark stress. Listen, then repeat aloud.",color = Mist)
+            Listen(e.id)
+            Text("Online audio · Peterson & Sams", color = Mist, fontSize = 13.sp)
         }
     } else {
         if (s.kind == "read" || s.kind == "stress") Heading(e.text)
@@ -203,6 +239,7 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, source: (St
                 Heading(e.text)
                 Text("${e.meaning}   ·   ${e.stress}")
                 Text(e.usage)
+                Listen(e.id)
             }
         } else if (s.kind == "type") {
             OutlinedTextField(r.draft,{ update(study.copy(run = r.copy(draft = it.take(80)))) },
@@ -239,7 +276,7 @@ fun Flashcards(course: Course, study: Study) {
         val e = deck[index % deck.size]
         Panel {
             Heading(if (flip) e.text else e.meaning)
-            if (flip) Text(e.stress)
+            if (flip) { Text(e.stress); Listen(e.id) }
             Choice(if (flip) "Hide" else "Flip") { flip = !flip }
             Action("Next card") { index++; flip = false }
         }
@@ -249,7 +286,7 @@ fun Flashcards(course: Course, study: Study) {
 @Composable
 fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, source: (String) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
-    Heading("Dictionary")
+    DisplayTitle("Dictionary")
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
         label = { Text("English or Chakobsa") })
     val results = course.items.filter { normal(it.text + " " + it.meaning).contains(normal(search)) }
@@ -259,6 +296,7 @@ fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, source: (S
             Heading(e.text)
             Text(e.meaning)
             Text(e.stress,color = Sand)
+            Listen(e.id)
             Row {
                 TextButton({ source(e.id) }) { Text("Source") }
                 val marked = e.id in study.saved

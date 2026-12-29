@@ -3,15 +3,19 @@
   "source": "https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf",
   "credits": "Common Chakobsa Expressions · David J. Peterson & Jessie Sams · p. 1",
   "category": "Creator documented",
-  "reviewer": "Codex · source comparison, 2026-12-29",
-  "reuse": "Short study examples with attribution. No recording, font or illustration from the reference is included.",
+  "reviewer": "Codex · source comparison, 2026-12-30",
+  "reuse": "Short study examples with attribution. Audio plays on request from the creators’ site. Recordings are not bundled.",
   "items": [
     {"id":"CCE_1","revision":1,"reviewed":true,"text":"Sa fadla","meaning":"Hello","stress":"sa FAD-la","usage":"A traveller steps out of the shade. Greet them.","cue":"Greet a new arrival."},
     {"id":"CCE_3","revision":1,"reviewed":true,"text":"Chivrassha","meaning":"Bye","stress":"chiv-RASH-sha","usage":"Your paths separate. Say bye.","cue":"Say bye as you leave."},
     {"id":"CCE_7","revision":1,"reviewed":true,"text":"Ru cheshah","meaning":"Please","stress":"ru CHE-shah","usage":"You need directions. Make the request polite.","cue":"Add “please” to a request."},
     {"id":"CCE_8","revision":1,"reviewed":true,"text":"Fadilii rush","meaning":"Thank you · one person","stress":"FA-di-lii RUSH","usage":"One host offers you water. Thank that person. Notice the ending rush.","cue":"Thank one guide."},
     {"id":"CCE_9","revision":1,"reviewed":true,"text":"Fadilii ruk","meaning":"Thank you · a group","stress":"FA-di-lii RUK","usage":"Three hosts share their shelter. Thank them together. The ending changes to ruk.","cue":"Thank several guides together."},
-    {"id":"CCE_10","revision":1,"reviewed":true,"text":"Hu nifrii","meaning":"You’re welcome","stress":"hu NUF-rii","usage":"A traveller thanks you. Respond to their thanks.","cue":"Say “you’re welcome”."}
+    {"id":"CCE_10","revision":1,"reviewed":true,"text":"Hu nifrii","meaning":"You’re welcome","stress":"hu NUF-rii","usage":"A traveller thanks you. Respond to their thanks.","cue":"Say “you’re welcome”."},
+    {"id":"CCE_11","revision":1,"reviewed":true,"text":"Charra","meaning":"Yes","stress":"CHAR-ra","usage":"Your guide asks if you are ready. Say yes. Listen for the repeated r.","cue":"Give a clear yes."},
+    {"id":"CCE_12","revision":1,"reviewed":true,"text":"Ats","meaning":"No","stress":"ATS","usage":"Someone asks if you need a rest. Decline in one syllable.","cue":"Give a clear no."},
+    {"id":"CCE_13","revision":1,"reviewed":true,"text":"So ledii","meaning":"I don’t know","stress":"SO LE-dii","usage":"Your friend asks where the trail ends. You have never walked it. Admit that you don’t know.","cue":"Say that you don’t know."},
+    {"id":"CCE_14","revision":1,"reviewed":true,"text":"Shi","meaning":"Maybe","stress":"SHI","usage":"Will the wind ease before nightfall? You think it might. Leave the possibility open.","cue":"Answer with a maybe."}
   ],
   "lessons": [
     {"title":"Meet a traveller","goal":"Greet someone and say bye.","steps":[
@@ -37,6 +41,20 @@
       {"kind":"type","id":"CCE_7"},
       {"kind":"type","id":"CCE_8"},
       {"kind":"type","id":"CCE_10"}
+    ]},
+    {"title":"Answer a question","goal":"Say yes or no, or explain that you’re unsure.","steps":[
+      {"kind":"show","id":"CCE_11"},
+      {"kind":"show","id":"CCE_12"},
+      {"kind":"read","id":"CCE_11","options":["Yes","No","Please"]},
+      {"kind":"choose","id":"CCE_12","options":["Charra","Ats","Sa fadla"]},
+      {"kind":"show","id":"CCE_13"},
+      {"kind":"show","id":"CCE_14"},
+      {"kind":"choose","id":"CCE_13","options":["Shi","So ledii","Ats"]},
+      {"kind":"read","id":"CCE_14","options":["Maybe","Yes","I don’t know"]},
+      {"kind":"type","id":"CCE_11"},
+      {"kind":"type","id":"CCE_14"},
+      {"kind":"type","id":"CCE_12"},
+      {"kind":"type","id":"CCE_13"}
     ]}
   ]
 }
