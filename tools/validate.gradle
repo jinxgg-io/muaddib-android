@@ -1,0 +1,42 @@
+def checkCourse = { course ->
+    assert course.version == 1
+    assert course.category == 'Creator documented'
+    assert course.reviewer && course.source.startsWith('https://') && course.credits && course.reuse
+    assert course.items*.id.toSet().size() == course.items.size()
+    assert course.lessons.size() == 2
+    course.items.each { row ->
+        assert row.reviewed == true && row.id ==~ /CCE_\d+/
+        assert row.revision >= 1 && row.text && row.meaning && row.stress && row.cue && row.usage
+        assert course.lessons.any { lesson -> lesson.steps.any { it.kind == "type" && it.id == row.id } }
+    }
+    course.lessons.each { lesson ->
+        assert lesson.title && lesson.goal && lesson.steps.count { it.kind != 'show' } >= 4
+        def introduced = [] as Set
+        lesson.steps.each { step ->
+            def row = course.items.find { it.id == step.id }
+            assert row && step.kind in ['show','type','stress','choose','read']
+            if (step.kind == 'show') introduced.add(step.id)
+            assert step.id in introduced
+            if (step.kind in ['stress','choose','read']) {
+                def pool = step.kind == 'read' ? course.items*.meaning : course.items*.text
+                def expected = step.kind == 'stress' ? row.stress : step.kind == 'read' ? row.meaning : row.text
+                assert step.options.size() >= 2 && step.options.toSet().size() == step.options.size()
+                assert expected in step.options
+                if (step.kind != 'stress') assert pool.containsAll(step.options)
+                else assert step.options.every { it.equalsIgnoreCase(expected) }
+            }
+        }
+    }
+}
+tasks.register('validatePack') {
+    def pack = rootProject.file('apple/MuadDib.swiftpm/Resources/course.json')
+    inputs.file(pack)
+    doLast {
+        def course = new groovy.json.JsonSlurper().parse(pack)
+        checkCourse(course)
+        course.items[0].reviewed = false
+        boolean rejected = false
+        try { checkCourse(course) } catch (AssertionError expected) { rejected = true }
+        assert rejected : 'An unreviewed translation passed validation'
+    }
+}

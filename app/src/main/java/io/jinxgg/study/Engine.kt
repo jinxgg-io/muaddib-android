@@ -1,0 +1,97 @@
+package io.jinxgg.study
+
+import java.text.Normalizer
+import java.time.LocalDate
+import java.util.Locale
+
+data class Entry(
+    val id: String, val revision: Int, val text: String, val meaning: String,
+    val stress: String, val usage: String, val cue: String
+)
+data class Lesson(val title: String, val goal: String, val steps: List<Step>)
+data class Course(
+    val lessons: List<Lesson>, val items: List<Entry>, val source: String,
+    val credits: String, val category: String
+) {
+    fun entry(id: String) = items.first { it.id == id }
+    fun templates() = lessons.flatMap { it.steps }.filter { it.kind != "show" }
+}
+
+data class Step(val kind: String, val id: String, val options: List<String>? = null) {
+    fun key(e: Entry) = "$id/${e.revision}/$kind"
+    fun solution(e: Entry) = when (kind) {
+        "read" -> e.meaning
+        "stress" -> e.stress
+        else -> e.text
+    }
+    fun question(e: Entry) = when (kind) {
+        "read" -> "What does this mean?"
+        "stress" -> "Which syllables carry the stress?"
+        else -> e.cue
+    }
+}
+
+data class Progress(val stage: Int, val due: Long)
+data class Run(
+    val lesson: Int, // -1 is the due queue
+    val steps: List<Step>,
+    val index: Int = 0,
+    val draft: String = "",
+    val hinted: Boolean = false,
+    val correct: Boolean? = null,
+    val first: Map<String, Boolean> = emptyMap()
+) {
+    val step get() = steps.getOrNull(index)
+    fun title(course: Course) = course.lessons.getOrNull(lesson)?.title ?: "Daily review"
+}
+
+fun normal(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
+    .lowercase(Locale.ROOT).filterNot { it.isWhitespace() }
+
+data class Study(
+    val progress: Map<String, Progress> = emptyMap(),
+    val completed: Set<Int> = emptySet(),
+    val saved: Set<String> = emptySet(),
+    val run: Run? = null
+) {
+    fun due(course: Course, today: Long) = course.templates().filter {
+        (progress[it.key(course.entry(it.id))]?.due ?: Long.MAX_VALUE) <= today
+    }.sortedBy { it.kind != "type" }
+
+    fun start(course: Course, lesson: Int, today: Long): Study {
+        val questions = if (lesson == -1) due(course, today) else course.lessons[lesson].steps
+        if (questions.isEmpty()) return this
+        return copy(run = Run(lesson, questions.map { it.copy(options = it.options?.shuffled()) }))
+    }
+
+    fun answer(course: Course, value: String, today: Long): Study {
+        val r = run ?: return this
+        val s = r.step ?: return this
+        if (r.correct != null || s.kind == "show") return this
+        val entry = course.entry(s.id)
+        val correct = if (s.kind == "type") normal(value) == normal(entry.text)
+            else value == s.solution(entry) // Case carries stress information.
+        val next = r.copy(correct = correct, draft = value)
+        val key = s.key(entry)
+        if (key in r.first) return copy(run = next)
+        val independent = correct && !r.hinted
+        val old = progress[key]
+        val stage = if (independent) ((old?.stage ?: 0) + 1).coerceAtMost(5) else 0
+        val interval = listOf(1L, 1L, 3L, 7L, 14L, 30L)[stage]
+        val updated = if (old != null && old.due > today) progress
+            else progress + (key to Progress(stage, today + interval))
+        val queue = r.steps.toMutableList()
+        if (!independent) queue.add((r.index + 2).coerceAtMost(queue.size), s)
+        return copy(progress = updated, run = next.copy(steps = queue, first = r.first + (key to independent)))
+    }
+
+    fun advance(): Study {
+        val r = run ?: return this
+        if (r.step == null || (r.step?.kind != "show" && r.correct == null)) return this
+        val next = r.copy(index = r.index + 1, draft = "", hinted = false, correct = null)
+        val finish = next.step == null && r.lesson >= 0
+        return copy(run = next, completed = if (finish) completed + r.lesson else completed)
+    }
+
+    fun nextDate() = progress.values.minOfOrNull { it.due }?.let { LocalDate.ofEpochDay(it) }
+}

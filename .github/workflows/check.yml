@@ -1,0 +1,35 @@
+name: Prototype checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew validatePack testDebugUnitTest lintDebug assembleDebug
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift logic tests
+        run: |
+          swiftc apple/MuadDib.swiftpm/Engine.swift tools/EngineTests.swift -o "$RUNNER_TEMP/engine"
+          "$RUNNER_TEMP/engine"
+      - name: Type-check SwiftUI against the iOS simulator SDK
+        run: |
+          echo 'import Foundation
+          extension Bundle { static var module: Bundle { .main } }' > "$RUNNER_TEMP/Bundle.swift"
+          xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library \
+            -target "$(uname -m)-apple-ios16.0-simulator" -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+            apple/MuadDib.swiftpm/{Engine,Guide}.swift "$RUNNER_TEMP/Bundle.swift"

@@ -1,0 +1,271 @@
+package io.jinxgg.study
+
+import android.os.Bundle
+import androidx.activity.*
+import androidx.activity.compose.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    private val model by viewModels<StudyModel>()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent {
+            MaterialTheme(colorScheme = Palette) {
+                val state by model.state.collectAsState()
+                state?.let { Guide(model.course, it, model::update) }
+            }
+        }
+    }
+}
+
+@Composable
+fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var article by rememberSaveable { mutableStateOf(false) }
+    var source by rememberSaveable { mutableStateOf<String?>(null) }
+    var today by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
+    LaunchedEffect(Unit) { while (true) { today = LocalDate.now().toEpochDay(); delay(30000) } }
+    val due = study.due(course,today)
+    val r = study.run
+    val tabs = listOf("Today","Learn","Review","Dictionary")
+    val icons = listOf(Icons.Default.Home,Icons.Default.List,Icons.Default.Refresh,Icons.Default.Search)
+    val uri = LocalUriHandler.current
+    val context = LocalContext.current
+    fun link(url: String) {
+        try {
+            uri.openUri(url)
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(context,"No browser available",Toast.LENGTH_SHORT).show()
+        }
+    }
+    var pending by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun begin(n: Int) {
+        update(study.start(course,n,today))
+        pending = null
+        article = false
+        page = 0
+    }
+    fun open(n: Int) {
+        if (r?.step != null && r.lesson == n) page = 0
+        else if (r?.step != null && (r.index > 0 || r.draft.isNotEmpty() || r.correct != null)) pending = n
+        else begin(n)
+    }
+    BackHandler(enabled = article || page != 0) { if (article) article = false else page = 0 }
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = SurfaceInk) {
+                tabs.forEachIndexed { index, name ->
+                    NavigationBarItem(selected = page == index && !article, onClick = {
+                        page = index
+                        article = false
+                    }, icon = { Icon(icons[index],null) }, label = { Text(name,fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = Sand,selectedIconColor = Night))
+                }
+            }
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).imePadding(),contentAlignment = Alignment.TopCenter) {
+            key(page,article,if (page == 0) r?.index else null, r?.lesson) {
+                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Label("Muad’Dib")
+                        TextButton({ article = !article }) { Text(if (article) "Close" else "Explore  ↗") }
+                    }
+                    when {
+                        article -> {
+                            Dunes()
+                            Label("Field notes   /   01")
+                            Heading("What does the chant mean?")
+                            Panel {
+                                Label("What we can check")
+                                Text("A printed transcription tells us what was written. It cannot, on its own, settle what the words mean. Music can stretch a vowel across several beats.")
+                                TextButton({ link("https://www.classicfm.com/composers/zimmer/dune-3-chant-lyrics-explained-lsd/") }) { Text("Read the reporting ↗") }
+                            }
+                            Panel {
+                                Label("Community interpretation")
+                                Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
+                                TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
+                            }
+                            Text("Independent fan project · Film Chakobsa · 0.1.0",color = Mist)
+                        }
+                        page == 1 -> {
+                            Dunes()
+                            Heading("Your path")
+                            course.lessons.forEachIndexed { i,l ->
+                                Panel {
+                                    Label("0${i+1}   /   " + if (i in study.completed) "Complete" else "Encounter")
+                                    Heading(l.title)
+                                    Text(l.goal)
+                                    Action(if (r?.lesson == i && r.step != null) "Continue" else if (i in study.completed) "Practise again" else "Begin") { open(i) }
+                                }
+                            }
+                        }
+                        page == 2 -> {
+                            Heading("Review")
+                            Panel {
+                                Label("${due.size} skills due")
+                                Text(study.nextDate()?.let { "Earliest review · $it" } ?: "Your first review appears after a question.")
+                                if (r?.lesson == -1 && r.step != null) Action("Resume review") { page = 0 }
+                                else if (due.isNotEmpty()) Action("Start review") { open(-1) }
+                            }
+                            Flashcards(course,study)
+                        }
+                        page == 3 -> Dictionary(course,study,update) { source = it }
+                        r != null && r.step != null -> Encounter(course,study,update) { source = it }
+                        else -> {
+                            Dunes()
+                            if (r != null && due.isEmpty()) {
+                                Label("Session complete")
+                                Heading(r.title(course))
+                                val recall = r.first.filterKeys { it.endsWith("/type") }
+                                Text("${recall.values.count { it }} of ${recall.size} typed from memory on the first try.")
+                                r.steps.map { it.id }.distinct().forEach { id ->
+                                    val e = course.entry(id)
+                                    Text("${e.text}   ·   ${e.meaning}")
+                                }
+                            } else Heading("Welcome back")
+                            Text(study.nextDate()?.let { "Next review · $it" } ?: "Begin a lesson.",color = Mist)
+                            if (due.isNotEmpty()) Action("Review ${due.size} due skills") { open(-1) }
+                            val next = course.lessons.indices.firstOrNull { it !in study.completed }
+                            if (next != null) Action(course.lessons[next].title) { open(next) }
+                            if (r != null && due.isEmpty() && r.lesson >= 0) Choice("Practise again") { open(r.lesson) }
+                            Choice("Explore the chant") { article = true }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    source?.let { id ->
+        AlertDialog(onDismissRequest = { source = null }, title = { Text(course.entry(id).text) },
+            text = { Text("${course.category}\n\n${course.credits}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. This prototype uses written cues.") },
+            confirmButton = { TextButton({ link(course.source) }) { Text("Open PDF ↗") } },
+            dismissButton = { TextButton({ source = null }) { Text("Close") } })
+    }
+    pending?.let { n ->
+        AlertDialog(onDismissRequest = { pending = null },title = { Text("Switch sessions?") },
+            text = { Text("Your recorded answers will stay saved. This replaces the unfinished question queue.") },
+            confirmButton = { TextButton({ begin(n) }) { Text("Switch") } },
+            dismissButton = { TextButton({ pending = null }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+fun Encounter(course: Course, study: Study, update: (Study) -> Unit, source: (String) -> Unit) {
+    val r = study.run!!
+    val s = r.step!!
+    val e = course.entry(s.id)
+    fun answer(v: String) = update(study.answer(course,v,LocalDate.now().toEpochDay()))
+    if (r.index == 0 && s.kind == "show") Dunes()
+    Label("${r.title(course)}   ·   ${r.index+1} / ${r.steps.size}")
+    LinearProgressIndicator(progress = { (r.index + 1f)/r.steps.size },modifier = Modifier.fillMaxWidth())
+    if (s.kind == "show") {
+        Text(e.usage,fontSize = 18.sp)
+        Panel {
+            Heading(e.text)
+            Text(e.meaning,color = Sand,fontSize = 21.sp)
+            Text(e.stress,fontSize = 18.sp)
+            Text("Capitals mark stress",color = Mist)
+        }
+    } else {
+        if (s.kind == "read" || s.kind == "stress") Heading(e.text)
+        Text(s.question(e),fontSize = 22.sp,lineHeight = 28.sp)
+        if (r.correct != null) {
+            Panel {
+                Text(when {
+                    !r.correct -> "Try this one again later"
+                    r.hinted -> "Correct with a hint"
+                    else -> "Correct"
+                },color = if (r.correct) Mint else Sand,fontSize = 20.sp)
+                if (!r.correct) Text("Your answer · ${r.draft.ifBlank { "Skipped" }}",color = Mist)
+                Heading(e.text)
+                Text("${e.meaning}   ·   ${e.stress}")
+                Text(e.usage)
+            }
+        } else if (s.kind == "type") {
+            OutlinedTextField(r.draft,{ update(study.copy(run = r.copy(draft = it.take(80)))) },
+                modifier = Modifier.fillMaxWidth(),singleLine = true,label = { Text("Type in Chakobsa") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii,autoCorrectEnabled = false))
+            Action("Check",r.draft.isNotBlank()) { answer(r.draft) }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
+                if (!r.hinted) TextButton({ update(study.copy(run = r.copy(hinted = true))) }) { Text("Hint") }
+                else Text("Starts with ${e.text.first()}…",Modifier.padding(top = 12.dp))
+                TextButton({ answer("") }) { Text("Show me") }
+            }
+        } else {
+            s.options.orEmpty().forEach { option -> Choice(option) { answer(option) } }
+        }
+    }
+    if (r.correct != null || s.kind == "show") {
+        Action(if (r.index == r.steps.lastIndex) "Finish" else "Continue") { update(study.advance()) }
+        TextButton({ source(e.id) }) { Text("Source  ·  ${e.id}") }
+    }
+}
+
+@Composable
+fun Flashcards(course: Course, study: Study) {
+    var onlySaved by rememberSaveable { mutableStateOf(false) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var flip by rememberSaveable { mutableStateOf(false) }
+    val deck = course.items.filter { !onlySaved || it.id in study.saved }
+    Label("Flashcards   /   free practice")
+    TextButton({ onlySaved = !onlySaved; index = 0; flip = false }) {
+        Text(if (onlySaved) "Show all words" else "Use bookmarks")
+    }
+    if (deck.isEmpty()) Text("Save a word in the dictionary first.")
+    else {
+        val e = deck[index % deck.size]
+        Panel {
+            Heading(if (flip) e.text else e.meaning)
+            if (flip) Text(e.stress)
+            Choice(if (flip) "Hide" else "Flip") { flip = !flip }
+            Action("Next card") { index++; flip = false }
+        }
+    }
+}
+
+@Composable
+fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, source: (String) -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    Heading("Dictionary")
+    OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
+        label = { Text("English or Chakobsa") })
+    val results = course.items.filter { normal(it.text + " " + it.meaning).contains(normal(search)) }
+    if (results.isEmpty()) Text("No matching expression.")
+    results.forEach { e ->
+        Panel {
+            Heading(e.text)
+            Text(e.meaning)
+            Text(e.stress,color = Sand)
+            Row {
+                TextButton({ source(e.id) }) { Text("Source") }
+                val marked = e.id in study.saved
+                TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {
+                    Text(if (marked) "Remove bookmark" else "Bookmark")
+                }
+            }
+        }
+    }
+}

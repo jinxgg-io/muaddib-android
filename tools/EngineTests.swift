@@ -1,0 +1,34 @@
+import Foundation
+
+@main
+struct Tests {
+    static func main() throws {
+        let url = URL(fileURLWithPath: "apple/MuadDib.swiftpm/Resources/course.json")
+        let data = try Data(contentsOf: url)
+        let c = try Course.load(data)
+        let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
+        precondition((try? Course.load(Data(invalid.utf8))) == nil)
+        precondition(normalized("Sa   FADla") == normalized("sa fadla"))
+        precondition(normalized("Chivrassha") != normalized("Chivrasha"))
+        var state = Study()
+        for lesson in [0,1,-1] {
+            let day = lesson == -1 ? 3 : 2
+            state.start(c, lesson, day)
+            while let s = state.session.step {
+                state.submit(c, s.answer(c.entry(s.id)), day)
+                state = try JSONDecoder().decode(Study.self, from: JSONEncoder().encode(state))
+                state.advance()
+            }
+        }
+        precondition(state.progress.count == 14 && state.completed == [0,1])
+        precondition(state.progress.values.allSatisfy { $0.due == 6 && $0.stage == 2 })
+        state.start(c,-1,6)
+        let s = state.session.step!
+        let e = c.entry(s.id)
+        state.session.hinted = true
+        state.submit(c, e.text, 6)
+        precondition(state.progress[s.key(e)]?.stage == 0 && state.session.steps[2].id == s.id)
+        precondition(state.nextDue == 6)
+        print("Swift engine and shared course tests passed")
+    }
+}

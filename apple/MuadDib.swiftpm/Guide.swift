@@ -1,0 +1,337 @@
+import SwiftUI
+
+@main
+struct MuadDibApp: App {
+    private let course: Course? = {
+        guard let url = Bundle.module.url(forResource: "course", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? Course.load(data)
+    }()
+    var body: some Scene {
+        WindowGroup {
+            if let course {
+                Guide(course: course).preferredColorScheme(.dark)
+            } else {
+                Text("The study pack could not be loaded. Open the complete MuadDib.swiftpm package.")
+            }
+        }
+    }
+}
+
+private let sand = Color(red: 1, green: 0.81, blue: 0.59)
+private let night = Color(red: 0.08, green: 0.08, blue: 0.13)
+private let panel = Color(red: 0.15, green: 0.15, blue: 0.22)
+private let storageKey = "io.jinxgg.study.session.v1"
+
+struct Dunes: View {
+    var body: some View {
+        Canvas { g, size in
+            let w = size.width, h = size.height
+            g.fill(Path(ellipseIn: CGRect(x: w*0.72-h*0.23, y: h*0.22,
+                                         width: h*0.5, height: h*0.5)), with: .color(sand))
+            let stars: [CGPoint] = [
+                .init(x: 0.1, y: 0.4), .init(x: 0.19, y: 0.25), .init(x: 0.25, y: 0.31),
+                .init(x: 0.27, y: 0.11), .init(x: 0.33, y: 0.18), .init(x: 0.32, y: 0.35),
+                .init(x: 0.39, y: 0.4), .init(x: 0.22, y: 0.45)
+            ]
+            var constellation = Path()
+            for (i,p) in stars.enumerated() {
+                let v = CGPoint(x: p.x*w, y: p.y*h)
+                if i == 0 { constellation.move(to: v) } else { constellation.addLine(to: v) }
+                g.fill(Path(ellipseIn: CGRect(x: v.x-2, y: v.y-2, width: 4, height: 4)), with: .color(.white))
+            }
+            constellation.closeSubpath()
+            g.stroke(constellation, with: .color(.white.opacity(0.55)), lineWidth: 1)
+            let ridges: [(CGFloat,CGFloat,CGFloat,CGFloat,Color)] = [
+                (0.63,0.22,1.08,0.51,Color(red: 0.87, green: 0.58, blue: 0.41)),
+                (0.52,1.17,0.36,0.69,Color(red: 0.61, green: 0.34, blue: 0.31)),
+                (0.94,0.33,1.25,0.65,Color(red: 0.29, green: 0.20, blue: 0.28)),
+                (0.74,1.19,0.89,0.83,panel)
+            ]
+            for (start, a, b, end, color) in ridges {
+                var dune = Path()
+                dune.move(to: .init(x: 0,y: h*start))
+                dune.addCurve(to: .init(x: w,y: h*end), control1: .init(x: w*0.37,y: h*a),
+                              control2: .init(x: w*0.62,y: h*b))
+                dune.addLine(to: .init(x: w,y: h))
+                dune.addLine(to: .init(x: 0,y: h))
+                dune.closeSubpath()
+                g.fill(dune,with: .color(color))
+            }
+        }
+        .frame(height: 155)
+        .background(LinearGradient(colors: [Color.indigo.opacity(0.48), .orange.opacity(0.85)],
+                                   startPoint: .top, endPoint: .bottom))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .accessibilityHidden(true)
+    }
+}
+
+private struct Action: View {
+    let title: String
+    let perform: () -> Void
+    init(_ title: String, _ perform: @escaping () -> Void) {
+        self.title = title
+        self.perform = perform
+    }
+    var body: some View {
+        Button(action: perform) {
+            Text(title).bold().frame(maxWidth: .infinity, minHeight: 40)
+        }.buttonStyle(.borderedProminent).tint(sand).foregroundColor(night)
+    }
+}
+
+private extension View {
+    func card() -> some View {
+        self.frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            .background(panel, in: RoundedRectangle(cornerRadius: 20))
+    }
+    func heading() -> some View {
+        self.font(.system(.largeTitle, design: .serif))
+    }
+}
+
+struct Guide: View {
+    let course: Course
+    @State private var state: Study
+    @State private var tab = 0
+    @State private var source: Entry?
+    @State private var explore = false
+    @State private var search = ""
+    @State private var bookmarked = false
+    @State private var flipped = false
+    @State private var card = 0
+    @State private var day = dayNumber()
+    @State private var pending: Int?
+    @Environment(\.scenePhase) private var phase
+
+    init(course: Course) {
+        self.course = course
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode(Study.self, from: data) {
+            _state = State(initialValue: saved)
+        } else {
+            var first = Study()
+            first.start(course, 0)
+            _state = State(initialValue: first)
+        }
+    }
+
+    var session: Session { state.session }
+    var title: String { session.lesson < 0 ? "Daily review" : course.lessons[session.lesson].title }
+    var due: Int { state.due(course,day).count }
+    var nextDate: String {
+        guard let next = state.nextDue else { return "Your first review appears after a question." }
+        let date = Calendar.current.date(byAdding: .day, value: next - day, to: Date()) ?? Date()
+        return "Next review · " + date.formatted(date: .abbreviated, time: .omitted)
+    }
+    func begin(_ n: Int) {
+        day = dayNumber()
+        state.start(course,n,day)
+        pending = nil
+        tab = 0
+    }
+    func open(_ n: Int) {
+        if session.step != nil && session.lesson == n { tab = 0 }
+        else if session.step != nil && (session.index > 0 || !session.draft.isEmpty || session.correct != nil) {
+            pending = n
+        } else { begin(n) }
+    }
+
+    var body: some View {
+        TabView(selection: $tab) {
+            page { today }.id("\(session.lesson)-\(session.index)")
+                .tabItem { Label("Today",systemImage: "sun.max") }.tag(0)
+            page { learn }.tabItem { Label("Learn",systemImage: "map") }.tag(1)
+            page { review }.tabItem { Label("Review",systemImage: "arrow.clockwise") }.tag(2)
+            page { dictionary }.tabItem { Label("Dictionary",systemImage: "book") }.tag(3)
+        }
+        .tint(sand)
+        .onChange(of: phase) { _ in day = dayNumber() }
+        .onChange(of: tab) { _ in day = dayNumber() }
+        .onChange(of: state) { snapshot in
+            if let data = try? JSONEncoder().encode(snapshot) { UserDefaults.standard.set(data, forKey: storageKey) }
+        }
+        .sheet(item: $source) { e in
+            VStack(alignment: .leading,spacing: 20) {
+                Text(e.text).heading()
+                Text(course.category).foregroundColor(sand)
+                Text(course.credits)
+                Text("\(e.id) · revision \(e.revision)")
+                Link("Open reference PDF ↗",destination: URL(string: course.source)!)
+                Action("Close") { source = nil }
+            }.padding(28).presentationDetents([.medium,.large])
+        }
+        .sheet(isPresented: $explore) { article }
+        .alert("Switch sessions?", isPresented: Binding(get: { pending != nil },
+            set: { if !$0 { pending = nil } }), presenting: pending) { n in
+                Button("Switch") { begin(n) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in Text("Recorded answers stay saved. This replaces the unfinished question queue.") }
+    }
+
+    func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading,spacing: 18) {
+                HStack {
+                    Text("MUAD’DIB").font(.caption.bold()).tracking(2).foregroundColor(sand)
+                    Spacer()
+                    Button("Explore ↗") { explore = true }.frame(minHeight: 48)
+                }
+                content()
+            }.padding(22).frame(maxWidth: 660)
+        }.frame(maxWidth: .infinity).background(night.ignoresSafeArea())
+    }
+
+    @ViewBuilder var today: some View {
+        if let s = session.step {
+            let e = course.entry(s.id)
+            if session.index == 0 && s.kind == "show" { Dunes() }
+            Text("\(title)   ·   \(session.index+1) / \(session.steps.count)").foregroundColor(sand)
+            ProgressView(value: Double(session.index+1),total: Double(session.steps.count))
+            if s.kind == "show" {
+                Text(e.usage).font(.title3)
+                VStack(alignment: .leading,spacing: 10) {
+                    Text(e.text).heading()
+                    Text(e.meaning).font(.title2).foregroundColor(sand)
+                    Text(e.stress).font(.title3)
+                    Text("Capitals mark stress").foregroundColor(.secondary)
+                }.card()
+            } else { exercise(s,e) }
+            if s.kind == "show" || session.correct != nil {
+                Action(session.index+1 == session.steps.count ? "Finish" : "Continue") { state.advance() }
+                Button("Source · " + e.id) { source = e }.frame(minHeight: 48)
+            }
+        } else if due > 0 {
+            Dunes()
+            Text("Welcome back").heading()
+            Text("Start with what you remember. You can revisit your cards afterwards.")
+            Action("Review due skills") { open(-1) }
+        } else {
+            Dunes()
+            Text("Session complete").foregroundColor(sand)
+            Text(title).heading()
+            let recalls = session.first.filter { $0.key.hasSuffix("/type") }
+            Text("\(recalls.values.filter { $0 }.count) of \(recalls.count) typed from memory on the first try.")
+            ForEach(course.items.filter { e in session.steps.contains { $0.id == e.id } }) { e in
+                Text(e.text + " · " + e.meaning)
+            }
+            Text(nextDate)
+            if let n = course.lessons.indices.first(where: { !state.completed.contains($0) }) {
+                Action(course.lessons[n].title) { open(n) }
+            }
+            if session.lesson >= 0 { Action("Practise again") { open(session.lesson) } }
+            Button("Explore the chant") { explore = true }
+        }
+    }
+
+    @ViewBuilder func exercise(_ s: Step, _ e: Entry) -> some View {
+        if s.kind == "read" || s.kind == "stress" { Text(e.text).heading() }
+        Text(s.kind == "read" ? "What does this mean?" :
+             s.kind == "stress" ? "Which syllables carry the stress?" : e.cue).font(.title2)
+        if let ok = session.correct {
+            VStack(alignment: .leading,spacing: 12) {
+                Text(ok ? (session.hinted ? "Correct with a hint" : "Correct") : "Try this one again later")
+                    .foregroundColor(ok ? Color.mint : sand)
+                if !ok { Text("Your answer · " + (session.draft.isEmpty ? "Skipped" : session.draft)) }
+                Text(e.text).heading()
+                Text(e.meaning + " · " + e.stress)
+                Text(e.usage)
+            }.card()
+        } else if s.kind == "type" {
+            TextField("Type in Chakobsa",text: $state.session.draft)
+                .textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
+            Action("Check") {
+                let answer = session.draft
+                state.submit(course,answer)
+            }.disabled(normalized(session.draft).isEmpty)
+            HStack {
+                if session.hinted { Text("Starts with " + String(e.text.prefix(1)) + "…") }
+                else { Button("Hint") { state.session.hinted = true } }
+                Spacer()
+                Button("Show me") { state.submit(course,"") }
+            }.frame(minHeight: 48)
+        } else {
+            ForEach(s.options ?? [], id: \.self) { option in
+                Button { state.submit(course,option) } label: {
+                    Text(option).frame(maxWidth: .infinity,minHeight: 42)
+                }.buttonStyle(.bordered)
+            }
+        }
+    }
+
+    @ViewBuilder var learn: some View {
+        Dunes()
+        Text("Your path").heading()
+        ForEach(course.lessons.indices,id: \.self) { i in
+            let l = course.lessons[i]
+            VStack(alignment: .leading,spacing: 14) {
+                Text("0\(i+1) · " + (state.completed.contains(i) ? "Complete" : "Encounter")).foregroundColor(sand)
+                Text(l.title).font(.title)
+                Text(l.goal)
+                Action(session.lesson == i && session.step != nil ? "Continue" : "Start") { open(i) }
+            }.card()
+        }
+    }
+
+    @ViewBuilder var review: some View {
+        Text("Review").heading()
+        Text("\(due) skills due · " + nextDate)
+        if session.lesson == -1 && session.step != nil { Action("Resume review") { tab = 0 } }
+        else if due > 0 { Action("Start review") { open(-1) } }
+        Text("Flashcards").font(.title2)
+        Toggle("Bookmarks only",isOn: $bookmarked).onChange(of: bookmarked) { _ in card = 0; flipped = false }
+        let deck = course.items.filter { !bookmarked || state.saved.contains($0.id) }
+        if deck.isEmpty { Text("Save a word in the dictionary first.") }
+        else {
+            let e = deck[card % deck.count]
+            VStack(alignment: .leading,spacing: 16) {
+                Text(flipped ? e.text : e.meaning).heading()
+                if flipped { Text(e.stress) }
+                Button(flipped ? "Hide" : "Flip") { flipped.toggle() }.frame(minHeight: 48)
+                Action("Next card") { flipped = false; card += 1 }
+            }.card()
+        }
+    }
+
+    @ViewBuilder var dictionary: some View {
+        Text("Dictionary").heading()
+        TextField("English or Chakobsa",text: $search).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+        let hits = course.items.filter {
+            search.isEmpty || normalized($0.text + $0.meaning).contains(normalized(search))
+        }
+        if hits.isEmpty { Text("No matching expression.") }
+        ForEach(hits) { e in
+            VStack(alignment: .leading,spacing: 10) {
+                Text(e.text).heading()
+                Text(e.meaning)
+                Text(e.stress).foregroundColor(sand)
+                HStack {
+                    Button("Source") { source = e }
+                    Spacer()
+                    Button(state.saved.contains(e.id) ? "Remove bookmark" : "Bookmark") {
+                        if state.saved.contains(e.id) { state.saved.remove(e.id) }
+                        else { state.saved.insert(e.id) }
+                    }
+                }.frame(minHeight: 48)
+            }.card()
+        }
+    }
+
+    var article: some View {
+        ScrollView {
+            VStack(alignment: .leading,spacing: 20) {
+                Dunes()
+                Text("What does the chant mean?").heading()
+                Text("What we can check").font(.headline).foregroundColor(sand)
+                Text("A transcription records one reading of the sounds. Music can stretch a vowel across several beats. The written form alone cannot settle the meaning.")
+                Link("Read the reporting ↗",destination: URL(string:"https://www.classicfm.com/composers/zimmer/dune-3-chant-lyrics-explained-lsd/")!)
+                Text("Community interpretation").font(.headline).foregroundColor(sand)
+                Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
+                Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
+                Text("Independent fan project · Film Chakobsa · 0.1.0").font(.caption)
+                Action("Close") { explore = false }
+            }.padding(24)
+        }
+    }
+}
