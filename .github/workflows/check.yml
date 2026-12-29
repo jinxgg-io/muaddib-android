@@ -1,35 +1,133 @@
 name: Prototype checks
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish a new preview from main after all checks pass
+        default: false
 permissions:
   contents: read
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.bundle.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - name: Install Android 35 and build tools
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew validatePack testDebugUnitTest lintDebug assembleDebug
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew validatePack testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assemblePreview
+      - name: Allow this runner to use KVM
+        run: sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm
+      - name: Exercise the greeting and activity recreation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest
+      - name: Verify signature, version and course, then bundle downloads
+        id: bundle
+        run: bash tools/package-preview.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview
+          path: build/previews/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-test-reports
+          path: app/build/reports/
   apple:
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Run Swift logic tests
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run Swift logic tests and common scoring cases
         run: |
-          swiftc apple/MuadDib.swiftpm/Engine.swift tools/EngineTests.swift -o "$RUNNER_TEMP/engine"
-          "$RUNNER_TEMP/engine"
-      - name: Type-check SwiftUI against the iOS simulator SDK
+          for test in EngineTests Parity; do
+            swiftc apple/MuadDib.swiftpm/Engine.swift "tools/$test.swift" -o "$RUNNER_TEMP/$test"
+            "$RUNNER_TEMP/$test"
+          done
+      - name: Run XCUITest on an isolated iPad simulator
         run: |
-          echo 'import Foundation
-          extension Bundle { static var module: Bundle { .main } }' > "$RUNNER_TEMP/Bundle.swift"
-          xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library \
-            -target "$(uname -m)-apple-ios16.0-simulator" -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
-            apple/MuadDib.swiftpm/{Engine,Guide}.swift "$RUNNER_TEMP/Bundle.swift"
+          command -v xcodegen || brew install xcodegen
+          bash tools/ipad-test.sh
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: ipad-test-reports
+          path: ${{ runner.temp }}/Study-*.xcresult
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Windows launcher in a path with spaces and preserve local edits
+        shell: pwsh
+        run: |
+          $env:MUADDIB_PROJECT = Join-Path $env:RUNNER_TEMP 'Studio projects\MuadDib'
+          & .\tools\windows\Setup-MuadDib.cmd --prepare
+          if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }
+          $marker = Join-Path $env:MUADDIB_PROJECT 'README.md'
+          Set-Content $marker 'local edit'
+          & .\tools\windows\Setup-MuadDib.cmd --prepare
+          if ($LASTEXITCODE -ne 0 -or (Get-Content $marker -Raw).Trim() -ne 'local edit') { throw 'Local edit lost' }
+  release:
+    if: >-
+      github.repository == 'jinxgg-io/muaddib-android' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && endsWith(github.event.head_commit.message, '[preview]')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish))
+    needs: [android, apple, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: publish-preview
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: preview
+          path: downloads
+      - name: Publish a new test release without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.android.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "Tag does not match app version $VERSION" >&2
+            exit 1
+          fi
+          (cd downloads && sha256sum -c SHA256SUMS)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists" >&2
+            exit 1
+          fi
+          gh release create "$tag" downloads/* --target "$GITHUB_SHA" --prerelease \
+            --title "Muad’Dib $VERSION · Test build" --notes-file "releases/$tag.md"

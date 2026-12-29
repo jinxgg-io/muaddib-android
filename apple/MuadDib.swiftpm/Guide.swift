@@ -3,7 +3,12 @@ import SwiftUI
 @main
 struct MuadDibApp: App {
     private let course: Course? = {
-        guard let url = Bundle.module.url(forResource: "course", withExtension: "json"),
+        #if SWIFT_PACKAGE
+        let assets = Bundle.module
+        #else
+        let assets = Bundle.main
+        #endif
+        guard let url = assets.url(forResource: "course", withExtension: "json"),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? Course.load(data)
     }()
@@ -329,7 +334,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.1.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.1.1").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }

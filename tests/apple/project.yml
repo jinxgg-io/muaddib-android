@@ -1,0 +1,40 @@
+name: MuadDib
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Study:
+    type: application
+    platform: iOS
+    sources:
+      - path: ../../apple/MuadDib.swiftpm/Engine.swift
+      - path: ../../apple/MuadDib.swiftpm/Guide.swift
+      - path: ../../apple/MuadDib.swiftpm/Resources/course.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.jinxgg.study
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
+  StudyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [StudyUITests.swift]
+    dependencies:
+      - target: Study
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.jinxgg.study.uitests
+        TEST_TARGET_NAME: Study
+schemes:
+  Study:
+    build:
+      targets:
+        Study: all
+    test:
+      targets:
+        - StudyUITests

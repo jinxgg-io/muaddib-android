@@ -1,0 +1,15 @@
+[
+  {"name":"first recall", "id":"CCE_1","kind":"type","input":" Sa  FAD LA ","hint":false,"stage":0,"due":100,"correct":true,"next":1,"date":101,"retry":false},
+  {"name":"three days", "id":"CCE_1","kind":"type","input":"Sa fadla","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
+  {"name":"late recall", "id":"CCE_1","kind":"read","input":"Hello","hint":false,"stage":2,"due":99,"correct":true,"next":3,"date":107,"retry":false},
+  {"name":"two weeks", "id":"CCE_3","kind":"choose","input":"Chivrassha","hint":false,"stage":3,"due":100,"correct":true,"next":4,"date":114,"retry":false},
+  {"name":"one month", "id":"CCE_8","kind":"type","input":"fAdILii RUSH","hint":false,"stage":4,"due":100,"correct":true,"next":5,"date":130,"retry":false},
+  {"name":"cap", "id":"CCE_1","kind":"stress","input":"sa FAD-la","hint":false,"stage":5,"due":100,"correct":true,"next":5,"date":130,"retry":false},
+  {"name":"stress is case sensitive", "id":"CCE_1","kind":"stress","input":"SA fad-la","hint":false,"stage":2,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"doubled consonant", "id":"CCE_3","kind":"type","input":"Chivrasha","hint":false,"stage":5,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"vowel length", "id":"CCE_9","kind":"type","input":"Fadili ruk","hint":false,"stage":3,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"hint", "id":"CCE_8","kind":"type","input":"Fadilii rush","hint":true,"stage":2,"due":100,"correct":true,"next":0,"date":101,"retry":true},
+  {"name":"skip", "id":"CCE_1","kind":"type","input":"","hint":false,"stage":1,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"early miss", "id":"CCE_8","kind":"choose","input":"Fadilii ruk","hint":false,"stage":4,"due":112,"correct":false,"next":4,"date":112,"retry":true},
+  {"name":"early success", "id":"CCE_1","kind":"type","input":"Sa fadla","hint":false,"stage":2,"due":102,"correct":true,"next":2,"date":102,"retry":false}
+]

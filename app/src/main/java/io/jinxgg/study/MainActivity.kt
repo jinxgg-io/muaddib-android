@@ -108,7 +108,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.1.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.1.1",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
