@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var track by rememberSaveable { mutableStateOf(tracks.first()) }
     var article by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var today by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
@@ -62,7 +63,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     val r = study.run
     var phrase by rememberSaveable { mutableIntStateOf(0) }
     fun speak(id: String) {
-        phrase = course.items.indexOfFirst { it.id == id }
+        phrase = course.spoken.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         page = 4
     }
     val tabs = listOf("Today","Learn","Review","Dictionary","Speak")
@@ -154,17 +155,26 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.3.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.4.0",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
-                            PreviousPreview(course,study,today,update)
+                            Filters(tracks,track) { track = it }
+                            if (track == "Foundations") PreviousPreview(course,study,today,update)
+                            if (track == "Grammar") Text("Compare the forms, then practise from memory. These lessons use written examples.",color = Mist)
+                            if (track == "Dialogue") Text("Practise production dialogue and rebuild sentences one word at a time.",color = Mist)
                             course.lessons.forEachIndexed { i,l ->
+                                if ((l.track ?: "Foundations") != track) return@forEachIndexed
                                 Panel {
                                     Label("${(i+1).toString().padStart(2,'0')}   /   " + if (i in study.completed) "Complete" else "Encounter")
                                     Heading(l.title)
                                     Text(l.goal)
+                                    l.table?.let { forms ->
+                                        var show by rememberSaveable(i) { mutableStateOf(false) }
+                                        TextButton({ show = !show }) { Text(if (show) "Hide forms" else "Compare forms") }
+                                        if (show) forms.forEach { Text(it,color = Sand) }
+                                    }
                                     Action(if (r?.lesson == i && r.step != null) "Continue" else if (i in study.completed) "Practise again" else "Begin") { open(i) }
                                 }
                             }
@@ -208,7 +218,9 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     }
     source?.let { id ->
         AlertDialog(onDismissRequest = { source = null }, title = { Text(course.entry(id).text) },
-            text = { Text("${course.category}\n\n${course.entry(id).credits(course)}\n\n$id · revision ${course.entry(id).revision}\n\nCapital letters mark stressed syllables. Recordings come from dedalvs.com. Saved clips play offline.") },
+            text = { Text("${course.category}\n\n${course.entry(id).credits(course)}\n\n$id · revision ${course.entry(id).revision}\n\n" +
+                if (course.entry(id).isGrammar) "Written form from the grammar tables."
+                else "Capital letters mark stressed syllables. Recordings come from dedalvs.com. Saved clips play offline.") },
             confirmButton = { TextButton({ link(course.entry(id).source(course)) }) { Text("Open PDF ↗") } },
             dismissButton = { TextButton({ source = null }) { Text("Close") } })
     }
@@ -234,11 +246,13 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
         Panel {
             Heading(e.text)
             Text(e.meaning,color = Sand,fontSize = 21.sp)
-            Text(e.stress,fontSize = 18.sp)
-            Text("Capitals mark stress. Listen, then repeat aloud.",color = Mist)
-            Listen(e.id)
-            Text(if (e.id in LocalVoice.current.saved) "Saved for offline listening" else "Online · Save all audio in Speak", color = Mist, fontSize = 13.sp)
-            TextButton({ speak(e.id) }) { Text("Practise speaking") }
+            if (e.isGrammar) Label("Grammar · written practice") else {
+                Text(e.stress,fontSize = 18.sp)
+                Text("Capitals mark stress. Listen, then repeat aloud.",color = Mist)
+                Listen(e.id)
+                Text(if (e.id in LocalVoice.current.saved) "Saved for offline listening" else "Online · Save all audio in Speak", color = Mist, fontSize = 13.sp)
+                TextButton({ speak(e.id) }) { Text("Practise speaking") }
+            }
         }
     } else {
         if (s.kind == "read" || s.kind == "stress") Heading(e.text)
@@ -252,10 +266,21 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
                 },color = if (r.correct) Mint else Sand,fontSize = 20.sp)
                 if (!r.correct) Text("Your answer · ${r.draft.ifBlank { "Skipped" }}",color = Mist)
                 Heading(e.text)
-                Text("${e.meaning}   ·   ${e.stress}")
+                Text(if (e.isGrammar) e.meaning else "${e.meaning}   ·   ${e.stress}")
                 Text(e.usage)
-                Listen(e.id)
+                if (!e.isGrammar) Listen(e.id)
             }
+        } else if (s.kind == "order") {
+            val words = s.options.orEmpty()
+            val chosen = r.draft.split(' ').filter { it.isNotEmpty() }
+            fun compose(wordsInOrder: List<String>) = update(study.copy(run = r.copy(draft = wordsInOrder.joinToString(" "))))
+            Label("Build the sentence")
+            Panel {
+                Text(r.draft.ifEmpty { "Tap the words in order" },color = Sand,fontSize = 21.sp)
+                TextButton({ compose(chosen.dropLast(1)) },enabled = chosen.isNotEmpty()) { Text("Undo") }
+            }
+            words.filterNot { it in chosen }.forEach { word -> Choice(word) { compose(chosen + word) } }
+            Action("Check order",chosen.size == words.size) { answer(r.draft) }
         } else if (s.kind == "type") {
             OutlinedTextField(r.draft,{ update(study.copy(run = r.copy(draft = it.take(80)))) },
                 modifier = Modifier.fillMaxWidth(),singleLine = true,label = { Text("Type in Chakobsa") },
@@ -277,9 +302,9 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
 }
 
 @Composable
-private fun Collections(selected: String, select: (String) -> Unit) {
+private fun Filters(names: List<String>, selected: String, select: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        collections.forEach { name ->
+        names.forEach { name ->
             FilterChip(selected == name,{ select(name) },{ Text(name) })
         }
     }
@@ -295,7 +320,7 @@ fun Flashcards(course: Course, study: Study) {
         course.dictionary().lookup("",collection,if (onlySaved) study.saved else null)
     }
     Label("Flashcards   /   free practice")
-    Collections(collection) { collection = it }
+    Filters(collections,collection) { collection = it }
     TextButton({ onlySaved = !onlySaved }) {
         Text(if (onlySaved) "Show all words" else "Use bookmarks")
     }
@@ -331,7 +356,7 @@ fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (St
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
         label = { Text("English or Chakobsa") },
         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Close,"Clear") } })
-    Collections(collection) { collection = it }
+    Filters(collections,collection) { collection = it }
     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically) {
         Text("${results.size} of ${terms.size} entries",color = Mist)
         FilterChip(onlySaved,{ onlySaved = !onlySaved },{ Text("Bookmarks") })
@@ -360,7 +385,7 @@ fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (St
                         Text(e.note)
                         e.clip?.let { Listen(it) }
                         Text(e.location,color = Mist,fontSize = 13.sp)
-                        TextButton({ link(e.url) }) { Text(if (e.category == "Film") "Open source PDF ↗" else "Book details ↗") }
+                        TextButton({ link(e.url) }) { Text(if (e.category == "Film" || e.category == "Grammar") "Open source PDF ↗" else "Book details ↗") }
                         Row {
                             if (e.isLesson) TextButton({ speak(e.id) }) { Text("Speak") }
                             TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {

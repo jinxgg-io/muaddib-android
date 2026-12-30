@@ -6,26 +6,37 @@ import java.util.Locale
 
 data class Entry(
     val id: String, val revision: Int, val text: String, val meaning: String,
-    val stress: String, val usage: String, val cue: String, val page: Int? = null
+    val stress: String, val usage: String, val cue: String, val page: Int? = null,
+    val document: String? = null
 ) {
+    val isGrammar get() = id.startsWith("G_")
     fun source(course: Course) = when {
         page == null -> course.source
+        document != null -> "https://dedalvs.com/work/$document#page=$page"
         "_DUNE2_" in id -> "https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=$page"
         else -> "https://dedalvs.com/work/dune/master_dune_dialogue.pdf#page=$page"
     }
     fun credits(course: Course) = when {
         page == null -> course.credits
+        isGrammar -> "Chakobsa Reference Grammar · David J. Peterson · PDF p. $page"
+        document?.startsWith("dune/") == true -> "Fremen battle cries · David J. Peterson · PDF p. $page"
+        document != null -> "Dune Part Two · Background dialogue · PDF p. $page"
         "_DUNE2_" in id -> "Dune Part Two · David J. Peterson & Jessie Sams · p. $page"
         else -> "Dune · David J. Peterson · p. $page"
     }
 }
-data class Lesson(val title: String, val goal: String, val steps: List<Step>)
+val tracks = listOf("Foundations","Dialogue","Grammar")
+data class Lesson(
+    val title: String, val goal: String, val steps: List<Step>,
+    val track: String? = null, val table: List<String>? = null
+)
 data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
     val credits: String, val category: String, val audio: Map<String,String>,
     val reference: List<Term>, val audioBytes: Long
 ) {
-    fun dictionary() = items.map {
+    val spoken get() = items.filterNot { it.isGrammar }
+    fun dictionary() = spoken.map {
         Term(it.id,it.text,it.meaning,"Film",it.credits(this) + " · " + it.id,
             it.source(this),it.usage,it.stress,it.id)
     } + reference
@@ -38,7 +49,11 @@ data class Term(
     val location: String, val url: String, val note: String, val stress: String?, val clip: String?
 ) {
     val isLesson get() = !id.startsWith("ref_")
+    val isDialogue get() = url.contains("/walla/") || url.contains("/battlecries.pdf")
     val label get() = when {
+        category == "Grammar" -> "Grammar · written"
+        id.startsWith("ref_written_") -> "Film · written"
+        isDialogue && !isLesson -> "Film · dialogue"
         isLesson -> "Film · lesson"
         category == "Film" -> "Film · word"
         category == "Literary" -> "Literary Chakobsa"
@@ -46,7 +61,7 @@ data class Term(
     }
 }
 
-val collections = listOf("All","Film","Lessons","Literary","Fremen")
+val collections = listOf("All","Film","Lessons","Dialogue","Grammar","Literary","Fremen")
 
 // A relaxed lookup must never relax the spelling rules for scored answers.
 private fun lookupKey(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
@@ -55,7 +70,8 @@ private fun lookupKey(value: String) = Normalizer.normalize(value, Normalizer.Fo
 fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null): List<Term> {
     val q = lookupKey(query)
     return asSequence().filter {
-        (collection == "All" || collection == it.category || (collection == "Lessons" && it.isLesson)) &&
+        (collection == "All" || collection == it.category || (collection == "Lessons" && it.isLesson)
+            || (collection == "Dialogue" && it.isDialogue)) &&
             (saved == null || it.id in saved)
     }.mapNotNull { term ->
         val form = lookupKey(term.text)
@@ -116,7 +132,14 @@ data class Study(
     fun start(course: Course, lesson: Int, today: Long): Study {
         val questions = if (lesson == -1) due(course, today) else course.lessons[lesson].steps
         if (questions.isEmpty()) return this
-        return copy(run = Run(lesson, questions.map { it.copy(options = it.options?.shuffled()) }))
+        val steps = questions.map { step ->
+            val options = step.options?.shuffled()
+            // Never hand the learner an already assembled sentence.
+            if (step.kind == "order" && options != null && options == step.options)
+                step.copy(options = options.drop(1) + options.first())
+            else step.copy(options = options)
+        }
+        return copy(run = Run(lesson, steps))
     }
 
     fun answer(course: Course, value: String, today: Long): Study {

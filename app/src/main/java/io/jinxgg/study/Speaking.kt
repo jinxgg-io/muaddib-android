@@ -99,7 +99,7 @@ internal fun Speaking(course: Course, index: Int, move: (Int) -> Unit) {
     val context = LocalContext.current
     val voice = LocalVoice.current
     val take = voice.take
-    val entry = course.items[index]
+    val entry = course.spoken[index]
     val lesson = course.lessons.first { l -> l.steps.any { it.id == entry.id } }
     var hide by remember { mutableStateOf(false) }
     var show by remember(entry.id) { mutableStateOf(false) }
@@ -115,16 +115,16 @@ internal fun Speaking(course: Course, index: Int, move: (Int) -> Unit) {
             Text(lesson.title + "    ▾")
         }
         DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
-            course.lessons.forEach { l ->
+            course.lessons.filter { it.track != "Grammar" }.forEach { l ->
                 DropdownMenuItem(text = { Text(l.title) }, onClick = {
                     choose = false
-                    move(course.items.indexOfFirst { it.id == l.steps.first().id })
+                    move(course.spoken.indexOfFirst { it.id == l.steps.first().id })
                 })
             }
         }
     }
     Panel {
-        Label("Phrase ${index+1} / ${course.items.size}   ·   " +
+        Label("Phrase ${index+1} / ${course.spoken.size}   ·   " +
             if (entry.id in voice.saved) "Offline" else "Online")
         Text(entry.cue, color = Mist, fontSize = 17.sp)
         if (!hide || show) {
@@ -163,8 +163,8 @@ internal fun Speaking(course: Course, index: Int, move: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
         TextButton({ move(index - 1) },enabled = index > 0) { Text("Previous") }
         TextButton({ hide = !hide; show = false }) { Text(if (hide) "Show text" else "From memory") }
-        TextButton({ move((index+1)%course.items.size) }) {
-            Text(if (index == course.items.lastIndex) "Start over" else "Next phrase")
+        TextButton({ move((index+1)%course.spoken.size) }) {
+            Text(if (index == course.spoken.lastIndex) "Start over" else "Next phrase")
         }
     }
     OfflinePanel(course.audio.size,course.audioBytes)

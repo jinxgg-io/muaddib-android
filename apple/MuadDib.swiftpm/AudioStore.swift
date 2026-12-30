@@ -24,6 +24,10 @@ actor AudioStore {
         let path: String
         if id.range(of: "^CCE_([1-9]|1[0-9]|20)$", options: .regularExpression) != nil {
             path = "dune-part-two/misc"
+        } else if id.range(of: "^(MISC|SC[0-9]+)_[A-Z0-9]+_DUNE2_[0-9]+[A-Z]?$", options: .regularExpression) != nil {
+            path = "dune-part-two/walla"
+        } else if id.range(of: "^GROUP_ROYALTYADR_([1-9]|1[0-7])$", options: .regularExpression) != nil {
+            path = "dune"
         } else if id.range(of: "^[A-Z][A-Z0-9]*_DUNE2?_[0-9]+[A-Z]?$", options: .regularExpression) != nil {
             path = id.contains("_DUNE2_") ? "dune-part-two" : "dune"
         } else { throw URLError(.badURL) }

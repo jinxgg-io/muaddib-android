@@ -8,16 +8,16 @@ struct Speaking: View {
     @State private var show = false
     @State private var confirm = false
 
-    private var entry: Entry { course.items[index] }
+    private var entry: Entry { course.spoken[index] }
     private var lesson: Lesson { course.lessons.first { l in l.steps.contains { $0.id == entry.id } }! }
 
     var body: some View {
         Text("SPEAK").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
         Menu {
-            ForEach(course.lessons.indices,id: \.self) { i in
+            ForEach(course.lessons.indices.filter { course.lessons[$0].track != "Grammar" },id: \.self) { i in
                 let l = course.lessons[i]
                 Button(l.title) {
-                    if let first = course.items.firstIndex(where: { $0.id == l.steps.first?.id }) { index = first }
+                    if let first = course.spoken.firstIndex(where: { $0.id == l.steps.first?.id }) { index = first }
                 }
             }
         } label: {
@@ -25,7 +25,7 @@ struct Speaking: View {
                 .frame(minHeight: 40)
         }.buttonStyle(.bordered)
         VStack(alignment: .leading, spacing: 12) {
-            Text("PHRASE \(index+1) / \(course.items.count)  ·  " + (voice.saved.contains(entry.id) ? "OFFLINE" : "ONLINE"))
+            Text("PHRASE \(index+1) / \(course.spoken.count)  ·  " + (voice.saved.contains(entry.id) ? "OFFLINE" : "ONLINE"))
                 .font(.caption.bold()).tracking(1.3).foregroundColor(sand)
             Text(entry.cue).font(.title3).foregroundColor(.secondary)
             if !hide || show {
@@ -48,7 +48,7 @@ struct Speaking: View {
             Spacer()
             Button(hide ? "Show text" : "From memory") { hide.toggle(); show = false }
             Spacer()
-            Button(index == course.items.count-1 ? "Start over" : "Next phrase") { index = (index+1) % course.items.count }
+            Button(index == course.spoken.count-1 ? "Start over" : "Next phrase") { index = (index+1) % course.spoken.count }
         }.frame(minHeight: 44)
         offline
             .onChange(of: index) { _ in voice.leave(); show = false }

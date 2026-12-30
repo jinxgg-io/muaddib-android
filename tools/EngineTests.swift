@@ -20,11 +20,32 @@ struct Tests {
                 state.advance()
             }
         }
-        precondition(state.progress.count == 126 && state.completed == Set(c.lessons.indices))
-        precondition(c.items.count == 62 && c.audio.count == 160)
+        precondition(state.progress.count == 346 && state.completed == Set(c.lessons.indices))
+        precondition(c.lessons.count == 50 && c.items.count == 152 && c.spoken.count == 116 && c.audio.count == 400)
         let terms = c.dictionary
-        precondition(terms.count == 457 && terms.lookup("", "Film").count == 404)
-        precondition(terms.lookup("", "Lessons").count == 62)
+        precondition(terms.count == 912 && terms.lookup("", "Film").count == 663)
+        precondition(terms.lookup("", "Lessons").count == 116)
+        precondition(terms.lookup("", "Dialogue").count == 240)
+        let grammar = terms.lookup("", "Grammar")
+        precondition(grammar.count == 196 && grammar.allSatisfy { $0.clip == nil })
+        precondition(terms.lookup("un kairi", "Grammar").first?.text == "un-kairi")
+        precondition(c.entry("G_ne").source(c).hasSuffix("chakobsa_tables.pdf#page=1"))
+        precondition(c.entry("GROUP_ROYALTYADR_1").source(c).hasSuffix("battlecries.pdf#page=1"))
+        var build = Study()
+        let number = c.lessons.firstIndex { $0.steps.contains { $0.kind == "order" } }!
+        build.start(c, number, 2)
+        let step = build.session.steps.first { $0.kind == "order" }!
+        let words = step.options!
+        let assembled = step.answer(c.entry(step.id))
+        precondition(words.joined(separator: " ") != assembled)
+        build.session = Session(lesson: number, steps: [step], draft: words[0])
+        let resumed = try JSONDecoder().decode(Study.self, from: JSONEncoder().encode(build))
+        precondition(resumed == build)
+        build.submit(c, words.joined(separator: " "), 2)
+        precondition(build.session.correct == false && build.session.steps.count == 2)
+        build.advance()
+        build.submit(c, assembled, 2)
+        precondition(build.session.correct == true && build.due(c, 3).count == 1)
         precondition(terms.lookup("", "Literary").count == 4 && terms.lookup("", "Fremen").count == 49)
         precondition(terms.lookup("water", "Film").first?.text == "ekkeri")
         let mouse = terms.lookup("MUAD-DIB", "Fremen").first!

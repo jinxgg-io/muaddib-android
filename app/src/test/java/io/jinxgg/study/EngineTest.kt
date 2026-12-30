@@ -15,9 +15,14 @@ class EngineTest {
 
     @Test fun dictionarySearchAndBookmarksKeepSourcesSeparate() {
         val all = course.dictionary()
-        assertEquals(457,all.size)
-        assertEquals(404,all.lookup("","Film").size)
-        assertEquals(62,all.lookup("","Lessons").size)
+        assertEquals(912,all.size)
+        assertEquals(663,all.lookup("","Film").size)
+        assertEquals(116,all.lookup("","Lessons").size)
+        assertEquals(240,all.lookup("","Dialogue").size)
+        assertEquals(196,all.lookup("","Grammar").size)
+        assertTrue(all.lookup("","Grammar").all { it.clip == null })
+        assertEquals("un-kairi",all.lookup("un kairi","Grammar").first().text)
+        assertTrue(all.lookup("water","Grammar").any { it.text == "is-kaira" })
         assertEquals(4,all.lookup("","Literary").size)
         assertEquals(49,all.lookup("","Fremen").size)
         assertEquals("ekkeri",all.lookup("water","Film").first().text)
@@ -46,18 +51,54 @@ class EngineTest {
             assertEquals(forms[id] ?: 0,row[4].toInt())
             assertEquals(if (id == DialogueClip) "1" else "0",row[5])
         }
-        for (term in course.dictionary().filter { it.clip?.startsWith("CCE_") == false }) {
+        for (term in course.dictionary().filter { it.clip?.startsWith("CCE_") == false && !it.isDialogue }) {
             val row = index.getValue(term.clip!!)
             assertTrue(term.url.endsWith("#page=" + row[1]))
             assertEquals(if (row[2].contains("_DUNE2_")) "2" else "1",row[0])
         }
     }
 
+    @Test fun backgroundDialogueHasMatchingSourcesAndAudio() {
+        val rows = File("../docs/dialogue-index.csv").readLines().drop(1).map { it.split(',') }
+        val index = rows.associateBy { it[0] }
+        assertEquals(313,index.size)
+        assertEquals(rows.size,index.size)
+        val used = course.dictionary().lookup("","Dialogue").associateBy { it.clip!! }
+        assertEquals(index.filterValues { it[3] in listOf("lesson","reference") }.keys,used.keys)
+        for ((id,row) in index) {
+            assertEquals(id in used,id in course.audio)
+            val term = used[id] ?: continue
+            assertEquals(term.isLesson,row[3] == "lesson")
+            assertEquals("https://dedalvs.com/work/${row[1]}#page=${row[2]}",term.url)
+            val folder = if (row[1].startsWith("dune/")) "dune" else "dune-part-two/walla"
+            assertEquals("https://dedalvs.com/work/$folder/audio/$id.mp3",audioUrl(id))
+        }
+    }
+
+    @Test fun sentenceDraftAndWrongOrderSurviveRecreation() {
+        val lesson = course.lessons.indexOfFirst { l -> l.steps.any { it.kind == "order" } }
+        val run = Study().start(course,lesson,2).run!!
+        val step = run.steps.first { it.kind == "order" }
+        val words = step.options!!
+        val answer = course.entry(step.id).text
+        assertNotEquals(answer, words.joinToString(" "))
+        val draft = Study(run = Run(lesson,listOf(step),draft = words.first()))
+        assertEquals(draft,gson.fromJson(gson.toJson(draft),Study::class.java))
+        val retry = draft.answer(course,words.joinToString(" "),2)
+        assertEquals(false,retry.run!!.correct)
+        assertEquals(true,retry.advance().answer(course,answer,2).run!!.correct)
+        assertEquals(listOf(step),retry.due(course,3).map { it.copy(options = words) })
+    }
+
     @Test fun creatorAudioOnly() {
-        assertEquals(62, course.items.size)
-        assertEquals(160,course.audio.size)
-        course.items.forEach {
+        assertEquals(152, course.items.size)
+        assertEquals(116, course.spoken.size)
+        assertEquals(50,course.lessons.size)
+        assertEquals(40,course.templates().count { it.kind == "order" })
+        assertEquals(400,course.audio.size)
+        course.spoken.forEach {
             val base = when {
+                it.document?.contains("/walla/") == true -> "dune-part-two/walla"
                 it.page == null -> "dune-part-two/misc"
                 "_DUNE2_" in it.id -> "dune-part-two"
                 else -> "dune"
@@ -66,7 +107,7 @@ class EngineTest {
             if (it.page != null) assertTrue(it.source(course).endsWith("#page=${it.page}"))
         }
         assertEquals("https://dedalvs.com/work/dune-part-two/audio/STILGAR_DUNE2_157.mp3", audioUrl(DialogueClip))
-        for (invalid in listOf("CCE_0", "CCE_21", "../other", "https://example.com")) {
+        for (invalid in listOf("GROUP_ROYALTYADR_18","SC14_../_DUNE2_1","G_ne","CCE_0", "CCE_21", "../other", "https://example.com")) {
             assertTrue(runCatching { audioUrl(invalid) }.isFailure)
         }
     }
@@ -140,7 +181,7 @@ class EngineTest {
             }
         }
         assertEquals(course.lessons.indices.toSet(),s.completed)
-        assertEquals(126,s.progress.size)
+        assertEquals(346,s.progress.size)
         assertTrue(s.progress.values.all { it == Progress(2,6) })
     }
 }

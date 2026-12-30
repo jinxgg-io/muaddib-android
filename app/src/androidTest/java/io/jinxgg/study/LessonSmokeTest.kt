@@ -50,5 +50,17 @@ class LessonSmokeTest {
         find("Open source PDF ↗").assertHasClickAction()
         find("Bookmark").performClick()
         find("Remove bookmark").assertIsDisplayed()
+        ui.onNodeWithText("Learn").performClick()
+        find("Dialogue").performClick()
+        find("Give directions")
+        find("Grammar").performClick()
+        find("Who is speaking?")
+        ui.onAllNodesWithText("Compare forms")[0].performScrollTo().performClick()
+        find("ne  ·  I")
+        ui.onAllNodesWithText("Begin")[0].performScrollTo().performClick()
+        ui.onNodeWithText("Switch").performClick()
+        find("ne")
+        ui.onNodeWithText("Listen").assertDoesNotExist()
+        ui.onNodeWithText("Practise speaking").assertDoesNotExist()
     }
 }

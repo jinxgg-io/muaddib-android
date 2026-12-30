@@ -109,6 +109,7 @@ struct Guide: View {
     @State private var source: Entry?
     @State private var explore = false
     @State private var reviewCollection = "All"
+    @State private var track = tracks[0]
     @State private var bookmarked = false
     @State private var flipped = false
     @State private var card = 0
@@ -130,7 +131,7 @@ struct Guide: View {
     }
 
     func speak(_ e: Entry) {
-        guard let i = course.items.firstIndex(where: { $0.id == e.id }) else { return }
+        guard let i = course.spoken.firstIndex(where: { $0.id == e.id }) else { return }
         phrase = i
         tab = 4
     }
@@ -219,12 +220,14 @@ struct Guide: View {
                 VStack(alignment: .leading,spacing: 10) {
                     Text(e.text).heading()
                     Text(e.meaning).font(.title2).foregroundColor(sand)
-                    Text(e.stress).font(.title3)
-                    Text("Capitals mark stress. Listen, then repeat aloud.").foregroundColor(.secondary)
-                    Listen(voice: voice, id: e.id)
-                    Text(voice.saved.contains(e.id) ? "Saved for offline listening" : "Online · Save all audio in Speak")
-                        .font(.caption).foregroundColor(.secondary)
-                    Button("Practise speaking") { speak(e) }.frame(minHeight: 44)
+                    if e.isGrammar { Text("Grammar · written practice").foregroundColor(sand) } else {
+                        Text(e.stress).font(.title3)
+                        Text("Capitals mark stress. Listen, then repeat aloud.").foregroundColor(.secondary)
+                        Listen(voice: voice, id: e.id)
+                        Text(voice.saved.contains(e.id) ? "Saved for offline listening" : "Online · Save all audio in Speak")
+                            .font(.caption).foregroundColor(.secondary)
+                        Button("Practise speaking") { speak(e) }.frame(minHeight: 44)
+                    }
                 }.card()
             } else { exercise(s,e) }
             if s.kind == "show" || session.correct != nil {
@@ -264,10 +267,12 @@ struct Guide: View {
                     .foregroundColor(ok ? Color.mint : sand)
                 if !ok { Text("Your answer · " + (session.draft.isEmpty ? "Skipped" : session.draft)) }
                 Text(e.text).heading()
-                Text(e.meaning + " · " + e.stress)
+                Text(e.isGrammar ? e.meaning : e.meaning + " · " + e.stress)
                 Text(e.usage)
-                Listen(voice: voice, id: e.id)
+                if !e.isGrammar { Listen(voice: voice, id: e.id) }
             }.card()
+        } else if s.kind == "order" {
+            sentence(s.options ?? [])
         } else if s.kind == "type" {
             TextField("Type in Chakobsa",text: $state.session.draft)
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -290,15 +295,49 @@ struct Guide: View {
         }
     }
 
+    @ViewBuilder func sentence(_ words: [String]) -> some View {
+        let chosen = session.draft.split(separator: " ").map(String.init)
+        Text("Build the sentence").foregroundColor(sand)
+        VStack(alignment: .leading) {
+            Text(session.draft.isEmpty ? "Tap the words in order" : session.draft).font(.title3)
+            Button("Undo") { state.session.draft = chosen.dropLast().joined(separator: " ") }
+                .disabled(chosen.isEmpty).frame(minHeight: 44)
+        }.card()
+        ForEach(words.filter { !chosen.contains($0) }, id: \.self) { word in
+            Button { state.session.draft = (chosen + [word]).joined(separator: " ") } label: {
+                Text(word).frame(maxWidth: .infinity,minHeight: 42)
+            }.buttonStyle(.bordered)
+        }
+        Action("Check order") {
+            let answer = session.draft
+            state.submit(course, answer)
+        }.disabled(chosen.count != words.count)
+    }
+
     @ViewBuilder var learn: some View {
         Dunes()
         Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
-        ForEach(course.lessons.indices,id: \.self) { i in
+        Picker("Track", selection: $track) {
+            ForEach(tracks, id: \.self) { name in Text(name).tag(name) }
+        }.pickerStyle(.segmented)
+        if track == "Grammar" {
+            Text("Compare the forms, then practise from memory. These lessons use written examples.")
+        } else if track == "Dialogue" {
+            Text("Practise production dialogue and rebuild sentences one word at a time.")
+        }
+        ForEach(course.lessons.indices.filter { (course.lessons[$0].track ?? "Foundations") == track },id: \.self) { i in
             let l = course.lessons[i]
             VStack(alignment: .leading,spacing: 14) {
-                Text("0\(i+1) · " + (state.completed.contains(i) ? "Complete" : "Encounter")).foregroundColor(sand)
+                Text(String(format: "%02d · ", i+1) + (state.completed.contains(i) ? "Complete" : "Encounter")).foregroundColor(sand)
                 Text(l.title).font(.title)
                 Text(l.goal)
+                if let forms = l.table {
+                    DisclosureGroup("Compare forms") {
+                        ForEach(forms, id: \.self) { form in
+                            Text(form).frame(maxWidth: .infinity,alignment: .leading).padding(.vertical,4)
+                        }
+                    }
+                }
                 Action(session.lesson == i && session.step != nil ? "Continue" : "Start") { open(i) }
             }.card()
         }
@@ -365,7 +404,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.3.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.4.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -375,9 +414,16 @@ struct Guide: View {
 private struct CollectionPicker: View {
     @Binding var selected: String
     var body: some View {
-        Picker("Collection", selection: $selected) {
-            ForEach(collections, id: \.self) { name in Text(name).tag(name) }
-        }.pickerStyle(.segmented)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach(collections, id: \.self) { name in
+                    Button(name) { selected = name }
+                        .buttonStyle(.bordered)
+                        .tint(selected == name ? sand : Color.secondary)
+                        .accessibilityAddTraits(selected == name ? .isSelected : [])
+                }
+            }
+        }
     }
 }
 
@@ -444,7 +490,7 @@ private struct Vocabulary: View {
                 if let clip = e.clip { Listen(voice: voice, id: clip) }
                 Text(e.location).font(.footnote).foregroundColor(.secondary)
                 if let url = URL(string: e.url) {
-                    Link(e.category == "Film" ? "Open source PDF ↗" : "Book details ↗", destination: url)
+                    Link(e.category == "Film" || e.category == "Grammar" ? "Open source PDF ↗" : "Book details ↗", destination: url)
                 }
                 HStack {
                     if e.isLesson { Button("Speak") { speak(e.id) } }

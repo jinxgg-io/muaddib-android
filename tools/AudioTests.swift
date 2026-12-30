@@ -27,9 +27,15 @@ struct AudioTests {
         try await online.remove()
         let removed = try? await offline.load("CCE_1")
         precondition(removed == nil)
-        for id in ["CCE_21","../CCE_1","CCE_0","//example.com"] {
+        for id in ["CCE_21","../CCE_1","CCE_0","//example.com","G_ne","GROUP_ROYALTYADR_18","SC14_../_DUNE2_1"] {
             precondition((try? AudioStore.source(id)) == nil)
         }
+        let battle = try AudioStore.source("GROUP_ROYALTYADR_17")
+        let scene = try AudioStore.source("SC80_GROUP_DUNE2_1")
+        let misc = try AudioStore.source("MISC_GROUP_DUNE2_28")
+        precondition(battle.path == "/work/dune/audio/GROUP_ROYALTYADR_17.mp3")
+        precondition(scene.path == "/work/dune-part-two/walla/audio/SC80_GROUP_DUNE2_1.mp3")
+        precondition(misc.path == "/work/dune-part-two/walla/audio/MISC_GROUP_DUNE2_28.mp3")
         let numbered = try AudioStore.source("FREMEN2_DUNE_43")
         precondition(numbered.path.hasSuffix("/dune/audio/FREMEN2_DUNE_43.mp3"))
         let phrase = try AudioStore.source("CCE_1")

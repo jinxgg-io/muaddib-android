@@ -5,13 +5,21 @@ struct Entry: Codable, Identifiable {
     let revision: Int
     let reviewed: Bool
     let page: Int?
+    let document: String?
+    var isGrammar: Bool { id.hasPrefix("G_") }
     func source(_ course: Course) -> String {
         guard let page else { return course.source }
+        if let document { return "https://dedalvs.com/work/\(document)#page=\(page)" }
         let part = id.contains("_DUNE2_") ? "dune-part-two/master_dune2_dialogue" : "dune/master_dune_dialogue"
         return "https://dedalvs.com/work/\(part).pdf#page=\(page)"
     }
     func credits(_ course: Course) -> String {
         guard let page else { return course.credits }
+        if isGrammar { return "Chakobsa Reference Grammar · David J. Peterson · PDF p. \(page)" }
+        if let document {
+            let name = document.hasPrefix("dune/") ? "Fremen battle cries · David J. Peterson" : "Dune Part Two · Background dialogue"
+            return "\(name) · PDF p. \(page)"
+        }
         let book = id.contains("_DUNE2_") ? "Dune Part Two · David J. Peterson & Jessie Sams" : "Dune · David J. Peterson"
         return "\(book) · p. \(page)"
     }
@@ -30,7 +38,10 @@ struct Step: Codable, Equatable {
     func key(_ e: Entry) -> String { "\(id)/\(e.revision)/\(kind)" }
 }
 
+let tracks = ["Foundations","Dialogue","Grammar"]
 struct Lesson: Codable {
+    let track: String?
+    let table: [String]?
     let title, goal: String
     let steps: [Step]
 }
@@ -39,14 +50,18 @@ struct Term: Codable, Identifiable {
     let id, text, meaning, category, location, url, note: String
     let stress, clip: String?
     var isLesson: Bool { !id.hasPrefix("ref_") }
+    var isDialogue: Bool { url.contains("/walla/") || url.contains("/battlecries.pdf") }
     var label: String {
+        if category == "Grammar" { return "Grammar · written" }
+        if id.hasPrefix("ref_written_") { return "Film · written" }
+        if isDialogue && !isLesson { return "Film · dialogue" }
         if isLesson { return "Film · lesson" }
         if category == "Film" { return "Film · word" }
         return category == "Literary" ? "Literary Chakobsa" : "Fremen terminology"
     }
 }
 
-let collections = ["All","Film","Lessons","Literary","Fremen"]
+let collections = ["All","Film","Lessons","Dialogue","Grammar","Literary","Fremen"]
 
 // Keep forgiving dictionary search separate from scored spelling.
 private func lookupKey(_ text: String) -> String {
@@ -60,7 +75,8 @@ extension Array where Element == Term {
         var hits: [(rank: Int, form: String, term: Term)] = []
         for term in self {
             guard collection == "All" || term.category == collection ||
-                    (collection == "Lessons" && term.isLesson) else { continue }
+                    (collection == "Lessons" && term.isLesson) ||
+                    (collection == "Dialogue" && term.isDialogue) else { continue }
             if let saved, !saved.contains(term.id) { continue }
             let form = lookupKey(term.text), meaning = lookupKey(term.meaning)
             let rank: Int
@@ -85,8 +101,9 @@ struct Course: Codable {
     let audio: [String:String]
     let audioBytes: Int
     let reference: [Term]
+    var spoken: [Entry] { items.filter { !$0.isGrammar } }
     var dictionary: [Term] {
-        items.map { e in
+        spoken.map { e in
             Term(id: e.id, text: e.text, meaning: e.meaning, category: "Film",
                  location: e.credits(self) + " · " + e.id, url: e.source(self),
                  note: e.usage, stress: e.stress, clip: e.id)
@@ -97,12 +114,12 @@ struct Course: Codable {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
               c.lessons.count >= 10, c.items.allSatisfy({ $0.reviewed }),
-              Set(c.dictionary.map(\.id)).count == c.items.count + c.reference.count,
+              Set(c.dictionary.map(\.id)).count == c.spoken.count + c.reference.count,
               c.reference.allSatisfy({ t in
                   !t.isLesson && !t.location.isEmpty && t.url.hasPrefix("https://") &&
-                  (t.category == "Film" || (["Literary","Fremen"].contains(t.category) && t.clip == nil))
+                  (t.category == "Film" || (["Grammar","Literary","Fremen"].contains(t.category) && t.clip == nil))
               }),
-              Set(c.audio.keys) == Set(c.items.map(\.id) + ["STILGAR_DUNE2_157"] + c.reference.compactMap(\.clip)),
+              Set(c.audio.keys) == Set(c.spoken.map(\.id) + ["STILGAR_DUNE2_157"] + c.reference.compactMap(\.clip)),
               c.lessons.flatMap({ $0.steps }).filter({ $0.kind == "show" }).map(\.id) == c.items.map(\.id),
               c.lessons.flatMap({ $0.steps }).allSatisfy({ s in
                   c.items.contains { $0.id == s.id }
@@ -158,7 +175,14 @@ struct Study: Codable, Equatable {
     mutating func start(_ c: Course, _ lesson: Int, _ today: Int = dayNumber()) {
         var steps = lesson < 0 ? due(c, today) : c.lessons[lesson].steps
         guard !steps.isEmpty else { return }
-        for i in steps.indices { steps[i].options?.shuffle() }
+        for i in steps.indices {
+            guard let options = steps[i].options else { continue }
+            var shuffled = options.shuffled()
+            if steps[i].kind == "order" && options == shuffled, let first = options.first {
+                shuffled = Array(options.dropFirst()) + [first]
+            }
+            steps[i].options = shuffled
+        }
         session = Session(lesson: lesson, steps: steps)
     }
 

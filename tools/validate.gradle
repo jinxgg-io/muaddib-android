@@ -7,16 +7,27 @@ def checkCourse = { course ->
     def ids = course.items*.id + course.reference*.id
     assert ids.size() == ids.toSet().size()
     assert course.audioBytes > 0
-    assert course.audio.keySet() == (course.items*.id + 'STILGAR_DUNE2_157' + course.reference*.clip.findAll { it }).toSet()
+    def spoken = course.items.findAll { !it.id.startsWith('G_') }
+    def dialogue = { id -> id ==~ /((MISC|SC[0-9]+)_[A-Z0-9]+_DUNE2_[0-9]+[A-Z]?|GROUP_ROYALTYADR_([1-9]|1[0-7]))/ }
+    def grammar = 'dune-part-two/misc/chakobsa_tables.pdf'
+    assert course.audio.keySet() == (spoken*.id + 'STILGAR_DUNE2_157' + course.reference*.clip.findAll { it }).toSet()
     course.reference.each { row ->
-        assert row.category in ['Film','Literary','Fremen']
-        assert row.id.startsWith("ref_${row.category.toLowerCase(Locale.ROOT)}_")
+        assert row.category in ['Film','Grammar','Literary','Fremen']
+        assert row.id.startsWith("ref_${row.category.toLowerCase(Locale.ROOT)}_") ||
+            (row.category == 'Film' && (row.id.startsWith('ref_dialogue_') || row.id.startsWith('ref_written_')))
         assert row.text && row.meaning && row.location && row.note
         if (row.category == 'Film') {
             assert row.url.startsWith('https://dedalvs.com/work/') && row.url.contains('.pdf#page=')
             if (row.clip) {
                 assert row.stress && row.location.endsWith(row.clip)
-                assert row.clip ==~ /[A-Z][A-Z0-9]*_DUNE2?_[0-9]+[A-Z]?/
+                assert dialogue(row.clip) || row.clip ==~ /[A-Z][A-Z0-9]*_DUNE2?_[0-9]+[A-Z]?/
+            }
+        } else if (row.category == 'Grammar') {
+            assert row.url.startsWith("https://dedalvs.com/work/${grammar}#page=")
+            assert !row.clip && !row.stress
+            assert row.url.tokenize('=')[-1].toInteger() in 1..5
+            if (row.text == 'shadaut') {
+                assert row.note.contains('final syllable')
             }
         } else {
             assert !row.clip && !row.stress && row.url == 'https://dunenovels.com/dune/'
@@ -26,21 +37,36 @@ def checkCourse = { course ->
     assert course.lessons.collectMany { it.steps }.findAll { it.kind == 'show' }*.id == course.items*.id
     course.items.each { row ->
         assert row.reviewed == true
-        if (row.id.startsWith('CCE_')) {
+        if (row.id.startsWith('G_')) {
+            assert !row.stress && row.document == grammar && row.page in 1..5
+            assert course.reference.any { it.category == 'Grammar' && it.text == row.text }
+        } else if (dialogue(row.id)) {
+            assert row.page > 0
+            assert row.document == 'dune/misc/battlecries.pdf' ||
+                row.document ==~ /dune-part-two\/walla\/[a-zA-Z0-9_]+\.pdf/
+        } else if (row.id.startsWith('CCE_')) {
             assert row.id ==~ /CCE_([1-9]|1[0-9]|20)/ && !row.page
         } else {
             assert row.id ==~ /[A-Z][A-Z0-9]*_DUNE2?_[0-9]+[A-Z]?/
             assert row.page in 1..(row.id.contains('_DUNE2_') ? 54 : 16)
         }
-        assert row.revision >= 1 && row.text && row.meaning && row.stress && row.cue && row.usage
+        assert row.revision >= 1 && row.text && row.meaning && (row.stress || row.id.startsWith("G_")) && row.cue && row.usage
         assert course.lessons.any { lesson -> lesson.steps.any { it.kind == "type" && it.id == row.id } }
     }
     course.lessons.each { lesson ->
         assert lesson.title && lesson.goal && lesson.steps.count { it.kind != 'show' } >= 4
+        assert lesson.track in [null,'Dialogue','Grammar']
+        if (lesson.track == 'Grammar') assert lesson.table?.size() == 3
         def introduced = [] as Set
         lesson.steps.each { step ->
             def row = course.items.find { it.id == step.id }
-            assert row && step.kind in ['show','type','stress','choose','read']
+            assert row && step.kind in ['show','type','stress','choose','read','order']
+            assert (lesson.track == 'Grammar') == row.id.startsWith('G_')
+            assert (lesson.track == 'Dialogue') == dialogue(row.id)
+            if (step.kind == 'order') {
+                assert step.options == row.text.tokenize(' ')
+                assert step.options.size() >= 2 && step.options.toSet().size() == step.options.size()
+            }
             if (step.kind == 'show') introduced.add(step.id)
             assert step.id in introduced
             if (step.kind in ['stress','choose','read']) {
