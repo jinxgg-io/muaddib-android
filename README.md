@@ -4,6 +4,17 @@
 
 An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 spoken prompts, 292 word practice targets and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
+## Conversations and revision
+
+Open **Learn → Conversations**. Start **At the gate**, greet the traveller and pick whether to invite them in or leave on patrol. Try both routes. Ten situations have 20 endings and 44 distinct replies. The scenarios are original practice exercises using recorded phrases. They do not reconstruct movie scenes.
+
+- **Save and close** keeps your place, including the selected route and any typed draft. The next visit resumes that activity. **End practice** returns to the list. Your regular lesson and its due dates stay in place.
+- **Review → Vocabulary mastery** leads to the same practice area. A new prompt shows the partner’s translation. After one unaided answer it disappears. After two, type the answer. A hint or miss resets the streak and offers choices. A correction advances the story without earning mastery. Existing typing stages seed the streak until the first attempt here.
+- Three consecutive unaided answers count as mastered. The 116 spoken prompts and 292 single-word targets overlap by 31 entries, which share progress. **Personal revision** selects up to five attempted or bookmarked prompts. **Practise five words** includes new words too. Misses and due typing come first in both. The stats measure recall, with no microphone grading.
+- **Dictionary → Expanded universe** covers 21 additional sources. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
+
+The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved work.
+
 ## Speak and compare
 
 1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 72 MB. Wait for **Ready offline · 433 recordings**. A full v0.5.0 pack needs no further download. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
@@ -44,7 +55,7 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 
 ## Reading the novels
 
-With a reader connected to Windows 11, use [Review-Kindle.cmd](tools/windows/Review-Kindle.cmd) to find your English highlights across all six titles. [USB instructions](docs/book-review.md#kindle-connected-to-windows-11) explain what stays private.
+With a reader connected to Windows 11, use [Review-Kindle.cmd](tools/windows/Review-Kindle.cmd) to find your English highlights across six original novels and 21 expanded sources. [USB instructions](docs/book-review.md#kindle-connected-to-windows-11) explain what stays private.
 
 The [book guide](docs/book-review.md) lists the editions, page references and 25 mentions of Chakobsa found in full-text searches across all six novels. A name search can miss unlabelled speech. Book vocabulary stays separate from scored film dialogue. The optional Book Review ZIP includes a local tool to find language clues in a readable copy or highlight export. It works offline and leaves the public repository unchanged.
 

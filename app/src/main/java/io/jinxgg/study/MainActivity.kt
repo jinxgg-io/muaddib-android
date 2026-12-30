@@ -56,6 +56,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var track by rememberSaveable { mutableStateOf(tracks.first()) }
     var branch by rememberSaveable { mutableStateOf("Sentences") }
+    var talk by rememberSaveable { mutableStateOf(false) }
     var article by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var today by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
@@ -94,13 +95,16 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         else if (r?.step != null && (r.index > 0 || r.draft.isNotEmpty() || r.correct != null)) pending = n
         else begin(n)
     }
-    BackHandler(enabled = article || page != 0) { if (article) article = false else page = 0 }
+    BackHandler(enabled = article || talk || page != 0) {
+        if (article) article = false else if (talk) talk = false else page = 0
+    }
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = SurfaceInk) {
                 listOf(0,1,4,2,3).forEach { index ->
                     val name = tabs[index]
                     NavigationBarItem(selected = page == index && !article, onClick = {
+                        talk = false
                         page = index
                         article = false
                     }, icon = { Icon(icons[index],null) }, label = { Text(name,fontSize = 10.sp, maxLines = 1) },
@@ -110,7 +114,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(),contentAlignment = Alignment.TopCenter) {
-            key(page,article,if (page == 0) r?.index else null, r?.lesson) {
+            key(page,article,talk,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
                 val scroll = rememberScrollState()
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -161,11 +165,13 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.6.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.7.0",color = Mist)
                         }
+                        talk -> Conversations(course,study,today,update) { talk = false }
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
+                            Choice("Conversations") { talk = true }
                             TrackPicker(track) { track = it }
                             if (track == "Foundations") PreviousPreview(course,study,today,update)
                             if (track == "Grammar") Text("Compare the forms, then practise from memory. These lessons use written examples.",color = Mist)
@@ -199,6 +205,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 if (r?.lesson == -1 && r.step != null) Action("Resume review") { page = 0 }
                                 else if (due.isNotEmpty()) Action("Start review") { open(-1) }
                             }
+                            Choice("Vocabulary mastery") { talk = true }
                             Flashcards(course,study)
                         }
                         page == 4 -> Speaking(course,phrase,word,study,update) { phrase = it }
@@ -450,7 +457,22 @@ fun Dictionary(
     val results = remember(terms,search,collection,onlySaved,study.saved,book,family) {
         terms.lookup(search,collection,if (onlySaved) study.saved else null,book,family)
     }
+    var library by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(library) { scroll.scrollTo(0) }
+    if (library) {
+        BackHandler { library = false }
+        TextButton({ library = false }) { Text("Back to dictionary") }
+        ExpandedLibrary(course,link) { word ->
+            collection = "Books"
+            volume = 0
+            onlySaved = false
+            search = word
+            library = false
+        }
+        return
+    }
     DisplayTitle("Dictionary")
+    TextButton({ library = true }) { Text("Expanded universe") }
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
         label = { Text("English or Chakobsa") },
         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Close,"Clear") } })

@@ -21,8 +21,20 @@ class Books(unittest.TestCase):
         return review(path, n, self.data)
 
     def test_book_list(self):
-        self.assertEqual(len(self.data["titles"]), 6)
+        self.assertEqual(len(set(self.data["titles"])), 27)
         self.assertEqual(len(set(self.data["terms"])), 193)
+
+    def test_expanded(self):
+        fixture = ("Dune (Frank Herbert)\n- Your Highlight on Location 8\n\nSietch\n==========\n"
+                   "Dune: House Atreides (Brian Herbert)\n- Your Highlight on Location 1\n\nMelange\n")
+        scan = self.scan("My Clippings.txt", fixture, n=13)
+        self.assertEqual(list(scan["terms"]), ["Melange"])
+        self.assertEqual(scan["source"], "Expanded · Novel")
+        self.assertEqual(scan["confidence"], "spelling matches only")
+        self.assertEqual(list(self.scan("My Clippings.txt", fixture)["terms"]), ["Sietch"])
+        self.assertEqual(self.scan("volume.txt", "Melange", 27)["source"], "Expanded · Reference")
+        with self.assertRaises(ValueError):
+            self.scan("volume.txt", "Melange", 28)
 
     def test_shortened_headwords(self):
         found = self.scan("sample.txt", "Trada cik example. Trada cikx. L’ii ani sample.")

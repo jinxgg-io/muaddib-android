@@ -16,6 +16,28 @@ def checkCourse = { course ->
     assert course.spellings.every { id, aliases -> id in spoken*.id && aliases && aliases.every { it } }
     def references = course.reference.collectEntries { [(it.id):it] }
     def prompts = spoken.collectEntries { [(it.id):it] }
+    assert course.expanded*.number == (7..27).toList()
+    assert course.expanded*.title.toSet().size() == 21
+    assert course.expanded*.kind.countBy { it } == [Novel:17, Collection:3, Reference:1]
+    def literary = course.reference.findAll { it.category in ['Literary','Fremen','Novel'] }*.text
+    course.expanded.each { row ->
+        assert row.focus && row.series && row.title && row.url.startsWith('https://')
+        assert literary.containsAll(row.synopsis + row.excerpt)
+        assert row.sample ? row.sample.startsWith('https://www.penguinrandomhouse.com/books/') && row.excerpt : !row.excerpt
+    }
+    assert course.conversations*.id.toSet().size() == course.conversations.size()
+    assert course.conversations.size() >= 10
+    course.conversations.each { scene ->
+        assert scene.id && scene.title && scene.setting && scene.routes.size() == 2
+        assert scene.routes*.intent.toSet().size() == 2 && scene.routes*.outcome.toSet().size() == 2
+        assert scene.routes.every { it.intent && it.outcome && it.steps.size() == 2 }
+        assert scene.routes.collect { it.steps*.answer }.toSet().size() == 2
+        ([scene.opening] + scene.routes.collectMany { it.steps }).each { turn ->
+            assert turn.cue && prompts[turn.partner] && turn.answer in turn.options
+            assert turn.options.size() == 3 && turn.options.every { prompts[it] }
+            assert turn.options.collect { prompts[it].text }.toSet().size() == 3
+        }
+    }
     assert course.listening.flatten().toSorted() == prompts.keySet().toSorted()
     course.listening.each { group ->
         assert group.size() >= 3 && group.collect { prompts[it].meaning }.toSet().size() == group.size()

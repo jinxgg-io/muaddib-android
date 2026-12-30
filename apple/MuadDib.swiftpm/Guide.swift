@@ -110,6 +110,7 @@ struct Guide: View {
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
+    @State private var talk = false
     @State private var reviewCollection = "All"
     @State private var reviewVolume = 0
     @State private var track = tracks[0]
@@ -199,6 +200,10 @@ struct Guide: View {
             }.padding(28).presentationDetents([.medium,.large])
         }
         .sheet(isPresented: $explore) { article }
+        .sheet(isPresented: $talk) {
+            Conversations(course: course, study: $state, voice: voice, today: day)
+        }
+        .onChange(of: talk) { _ in voice.leave() }
         .alert("Switch sessions?", isPresented: Binding(get: { pending != nil },
             set: { if !$0 { pending = nil } }), presenting: pending) { n in
                 Button("Switch") { begin(n) }
@@ -353,6 +358,7 @@ struct Guide: View {
     @ViewBuilder var learn: some View {
         Dunes()
         Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
+        Button("Conversations") { talk = true }.buttonStyle(.bordered)
         Picker("Track", selection: $track) {
             ForEach(tracks, id: \.self) { name in Text(name).tag(name) }
         }.pickerStyle(.segmented)
@@ -394,6 +400,7 @@ struct Guide: View {
         Text("\(due) skills due · " + nextDate)
         if session.lesson == -1 && session.step != nil { Action("Resume review") { tab = 0 } }
         else if due > 0 { Action("Start review") { open(-1) } }
+        Button("Vocabulary mastery") { talk = true }.buttonStyle(.bordered)
         Text("Flashcards").font(.title2)
         Toggle("Bookmarks only",isOn: $bookmarked).onChange(of: bookmarked) { _ in card = 0; flipped = false }
         CollectionPicker(selected: $reviewCollection)
@@ -427,7 +434,7 @@ struct Guide: View {
     }
 
     var dictionary: some View {
-        Vocabulary(terms: course.dictionary, books: course.books, saved: $state.saved, voice: voice, practice: course.practice) { id in
+        Vocabulary(terms: course.dictionary, books: course.books, sources: course.expanded, saved: $state.saved, voice: voice, practice: course.practice) { id in
             if let e = course.spoken.first(where: { $0.id == id }) {
                 speak(e)
             } else if course.practice[id] != nil {
@@ -466,7 +473,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.6.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.7.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -548,6 +555,8 @@ private struct BookNotes: View {
 private struct Vocabulary: View {
     let terms: [Term]
     let books: [Book]
+    let sources: [ExpandedSource]
+    @State private var library = false
     @Binding var saved: Set<String>
     @ObservedObject var voice: Pronunciation
     let practice: [String:Practice]
@@ -571,6 +580,16 @@ private struct Vocabulary: View {
         let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil, book: book, family: family)
         VStack(alignment: .leading, spacing: 14) {
             Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
+            Button("Expanded universe") { reset(); library = true }
+                .sheet(isPresented: $library) {
+                    ExpandedLibrary(sources: sources) { word in
+                        collection = "Books"
+                        volume = 0
+                        onlySaved = false
+                        search = word
+                        library = false
+                    }
+                }
             TextField("English or Chakobsa", text: $search)
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled()
             CollectionPicker(selected: $collection)
@@ -665,6 +684,213 @@ private struct Vocabulary: View {
                         else { saved.insert(e.id) }
                     }
                 }.frame(minHeight: 48)
+            }
+        }.card()
+    }
+}
+
+private struct Conversations: View {
+    let course: Course
+    @Binding var study: Study
+    @ObservedObject var voice: Pronunciation
+    let today: Int
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let run = study.history.active
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Button(run == nil || run?.finished == true ? "Close" : "Save and close") { dismiss() }
+                    .frame(minHeight: 44)
+                if let run { play(run) } else { menu }
+            }.padding(22).frame(maxWidth: 660)
+        }
+        .id("\(run?.turns.count ?? 0)/\(run?.index ?? 0)")
+        .frame(maxWidth: .infinity).background(night.ignoresSafeArea()).tint(sand)
+    }
+
+    private var menu: some View {
+        let vocab = study.vocabulary(course,today)
+        let h = study.history
+        let total = course.conversations.reduce(0) { $0 + $1.routes.count }
+        return VStack(alignment: .leading, spacing: 16) {
+            Text("Conversations").heading()
+            mastery(vocab)
+            wordStats(study.vocabulary(course,today,words: true))
+            Text("\(h.endings.count) / \(total) endings").foregroundColor(sand)
+            Text("Choose a direction after your first reply. These practice scenes combine recorded lines in new situations.")
+                .foregroundColor(.secondary)
+            ForEach(course.conversations) { s in
+                let count = s.routes.indices.filter { h.endings.contains("\(s.id)/\($0)") }.count
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(s.title).heading()
+                    Text(s.setting)
+                    Button("Play · \(s.title) · \(count)/\(s.routes.count)") { study.dialogue(s.start()) }
+                        .buttonStyle(.bordered)
+                }.card()
+            }
+        }
+    }
+
+    private func wordStats(_ words: [Recall]) -> some View {
+        let known = words.filter { ($0.level ?? 0) >= 3 }.count
+        let weak = words.filter { $0.level == 0 }.count
+        let fresh = words.filter { $0.level == nil }.count
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("\(known) / \(words.count) words").heading()
+            ProgressView(value: Double(known), total: Double(words.count))
+            Text("\(weak) need practice · \(fresh) new")
+            Text("Single-word prompts share a streak with their word card.").foregroundColor(.secondary)
+            Action("Practise five words") { study.dialogue(words.revision(course,words: true)) }
+        }.card()
+    }
+
+    private func mastery(_ vocab: [Recall]) -> some View {
+        let mastered = vocab.filter { ($0.level ?? 0) >= 3 }.count
+        let weak = vocab.filter { $0.level == 0 }.count
+        let fresh = vocab.filter { $0.level == nil }.count
+        let learning = vocab.count - mastered - weak - fresh
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Vocabulary mastery").foregroundColor(sand)
+            Text("\(mastered) / \(vocab.count) prompts").heading()
+            ProgressView(value: Double(mastered), total: Double(vocab.count))
+            Text("\(learning) learning · \(weak) need practice · \(fresh) new")
+            Text("Mastery starts at your typing stage. Three unaided answers in a row earn mastery. A hint or miss resets the streak.")
+                .foregroundColor(.secondary)
+            if vocab.contains(where: { $0.level != nil || $0.saved }) {
+                Action("Personal revision") { study.dialogue(vocab.revision(course)) }
+                Text("Up to five phrases, starting with misses and due typing. Scheduled dates stay the same.")
+                    .foregroundColor(.secondary)
+            } else {
+                Text("Try a scene or bookmark a lesson phrase to start personal revision.").foregroundColor(.secondary)
+            }
+        }.card()
+    }
+
+    @ViewBuilder private func play(_ run: DialogueRun) -> some View {
+        let scene = course.conversations.first { $0.id == run.scene }
+        let route = scene?.routes.enumerated().first { $0.offset == run.branch }?.element
+        Text(scene?.title ?? (run.words ? "Word practice" : "Personal revision")).heading()
+        if run.choosing, let scene {
+            Text("Choose your next move").foregroundColor(sand)
+            ForEach(scene.routes.indices, id: \.self) { i in
+                let seen = study.history.endings.contains("\(scene.id)/\(i)")
+                Button(scene.routes[i].intent + (seen ? "  ✓" : "")) { study.dialogue(run.choose(course,i)) }
+                    .buttonStyle(.bordered)
+            }
+        } else if run.finished {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Complete").foregroundColor(sand)
+                if let route { Text(route.outcome) }
+                Text("\(run.independent) / \(run.turns.count) unaided").heading()
+                ForEach(run.turns.indices, id: \.self) { i in
+                    let e = course.prompt(run.turns[i].answer)
+                    Text("\(e.text)  ·  \(e.meaning)")
+                }
+            }.card()
+            if let scene { Action("Replay scene") { study.dialogue(scene.start()) } }
+        } else if let turn = run.turn {
+            let total = scene.map { 1 + $0.routes[0].steps.count } ?? run.turns.count
+            Text("Reply \(run.index + 1) of \(total)").foregroundColor(sand)
+            if let text = route?.intent ?? scene?.setting { Text(text).foregroundColor(.secondary) }
+            exchange(run,turn,total)
+        }
+        Button(run.finished ? "All scenes" : "End practice") { study.dialogue(nil) }.frame(minHeight: 44)
+    }
+
+    @ViewBuilder private func exchange(_ run: DialogueRun, _ turn: Exchange, _ total: Int) -> some View {
+        let e = course.prompt(turn.answer)
+        let level = study.recall(e) ?? 0
+        if let id = turn.partner, !run.correct {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Partner").foregroundColor(sand)
+                Text(course.prompt(id).text).heading()
+                if level == 0 || run.assisted { Text(course.prompt(id).meaning).foregroundColor(sand) }
+                Listen(voice: voice, id: id, sample: course.practice[id])
+            }.card()
+        }
+        Text(turn.cue)
+        if run.words && !run.correct {
+            Listen(voice: voice, id: course.recording(e.id), sample: course.practice[e.id])
+        }
+        if run.correct {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(run.assisted ? "With help" : "Unaided").foregroundColor(sand)
+                Text(e.text).heading()
+                Text(e.meaning)
+                Text(e.stress).foregroundColor(sand)
+                Listen(voice: voice, id: course.recording(e.id), sample: course.practice[e.id])
+            }.card()
+            Action(run.index+1 == total ? "Finish" : "Next turn") { study.nextReply() }
+        } else if level >= 2 && !run.assisted {
+            TextField("Reply in Chakobsa", text: Binding(get: { study.journey?.active?.draft ?? "" },
+                set: { study.journey?.active?.draft = $0 }))
+                .textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
+            Action("Check reply") { study.reply(course,run.draft) }
+                .disabled(run.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Show choices · hint") { study.reply(course,nil) }
+        } else {
+            if let feedback = run.feedback { Text(feedback).foregroundColor(sand) }
+            ForEach(turn.options, id: \.self) { id in
+                let line = course.prompt(id).text
+                Button { study.reply(course,line) } label: {
+                    Text(line).frame(maxWidth: .infinity, minHeight: 42)
+                }.buttonStyle(.bordered)
+            }
+            if run.assisted {
+                ForEach(turn.options, id: \.self) { id in
+                    let item = course.prompt(id)
+                    Text("\(item.text)  ·  \(item.meaning)").foregroundColor(.secondary)
+                }
+            } else {
+                Button("Hint · show meanings") { study.reply(course,nil) }
+            }
+        }
+    }
+}
+
+private struct ExpandedLibrary: View {
+    let sources: [ExpandedSource]
+    let lookup: (String) -> Void
+    @State private var search = ""
+    @State private var selected = 0
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let hits = sources.filter { $0.matches(search) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Button("Back to dictionary") { dismiss() }.frame(minHeight: 44)
+                Text("Expanded universe").heading()
+                Text("17 novels · 3 collections · 1 reference").foregroundColor(sand)
+                Text("No full texts checked. A matching spelling alone cannot establish the language. Tap a match to see the original book card.")
+                    .foregroundColor(.secondary)
+                TextField("Title, series or term", text: $search).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                if hits.isEmpty { Text("No matching sources") }
+                ForEach(hits, id: \.number) { s in source(s) }
+            }.padding(22).frame(maxWidth: 660)
+        }.frame(maxWidth: .infinity).background(night.ignoresSafeArea()).tint(sand)
+    }
+
+    private func source(_ s: ExpandedSource) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(s.number) · \(s.kind)").foregroundColor(sand)
+            Text(s.series).foregroundColor(.secondary)
+            Button(s.title) { selected = selected == s.number ? 0 : s.number }.buttonStyle(.bordered)
+            if selected == s.number {
+                Text(s.focus)
+                if s.kind == "Reference" { Text("Bibliographic record only") }
+                else {
+                    Text("Official synopsis").foregroundColor(sand)
+                    if s.synopsis.isEmpty { Text("No matching terms") }
+                    ForEach(s.synopsis, id: \.self) { word in Button(word) { lookup(word) } }
+                }
+                if let url = URL(string: s.url) { Link("Source ↗",destination: url) }
+                if let sample = s.sample, let url = URL(string: sample) {
+                    Text("Publisher excerpt").foregroundColor(sand)
+                    ForEach(s.excerpt, id: \.self) { word in Button(word) { lookup(word) } }
+                    Link("Publisher ↗",destination: url)
+                }
             }
         }.card()
     }

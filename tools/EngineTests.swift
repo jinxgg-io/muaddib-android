@@ -2,6 +2,77 @@ import Foundation
 
 @main
 struct Tests {
+    static func checkConversations(_ c: Course) throws {
+        var s = Study()
+        s.start(c,0,1)
+        let oldData = try JSONEncoder().encode(s)
+        s = try JSONDecoder().decode(Study.self, from: oldData)
+        let lesson = s.session
+        precondition(s.journey == nil && s.vocabulary(c,1).revision(c) == nil)
+        for scene in c.conversations {
+            for (n,path) in scene.routes.enumerated() {
+                s.dialogue(scene.start())
+                s.nextReply()
+                precondition(s.history.active?.index == 0)
+                s.reply(c,c.entry(scene.opening.answer).text)
+                s.nextReply()
+                let run = s.history.active!
+                precondition(run.choosing)
+                s.dialogue(run.choose(c,n))
+                s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+                for step in path.steps {
+                    precondition(s.history.active?.turn?.answer == step.answer)
+                    s.reply(c,c.entry(step.answer).text)
+                    let saved = s
+                    s.reply(c,"ignored")
+                    precondition(s == saved)
+                    s.nextReply()
+                }
+                precondition(s.history.active?.finished == true && s.history.active?.independent == 3)
+            }
+        }
+        precondition(s.history.endings.count == 20 && s.session == lesson && s.progress.isEmpty)
+        let scene = c.conversations[0]
+        let e = c.entry(scene.opening.answer)
+        let key = Step(id:e.id,kind:"type").key(e)
+        s = Study()
+        s.progress[key] = Skill(stage: 2,due: 7)
+        precondition(s.recall(e) == 2)
+        s.dialogue(scene.start())
+        s.reply(c,"wrong")
+        s.reply(c,e.text)
+        precondition(s.history.active?.independent == 0 && s.recall(e) == 0)
+        s.saved.insert("CCE_1")
+        let revision = s.vocabulary(c,9).revision(c)!
+        precondition(revision.turns.count == 2 && revision.turn?.answer == e.id)
+        for _ in 0..<3 {
+            s.dialogue(scene.start())
+            s.reply(c,e.text + "!")
+        }
+        precondition(s.recall(e) == 3)
+        s.dialogue(scene.start())
+        s.reply(c,nil)
+        s.reply(c,e.text)
+        precondition(s.recall(e) == 0 && s.progress[key] == Skill(stage: 2,due: 7))
+        let word = c.words.first { $0.id.hasPrefix("ref_") }!
+        s = Study()
+        s.saved.insert(word.id)
+        let words = s.vocabulary(c,9,words: true)
+        precondition(words.count == 292 && words.filter { !$0.entry.id.hasPrefix("ref_") }.count == 31)
+        precondition(words.allSatisfy { c.audio[c.recording($0.entry.id)] != nil })
+        let round = words.revision(c,words: true)!
+        precondition(round.turn?.answer == word.id && round.turns.count == 5)
+        s.dialogue(round)
+        for turn in round.turns {
+            precondition(Set(turn.options).count == 3 && turn.options.contains(turn.answer))
+            s.reply(c,c.prompt(turn.answer).text)
+            s.nextReply()
+        }
+        precondition(s.history.active?.independent == 5 && s.progress.isEmpty)
+        precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 2)
+        precondition(c.expanded.first { $0.matches("fremkit") }?.title == "House Harkonnen")
+    }
+
     static func checkSpeaking(_ c: Course) throws {
         precondition(c.words.count == 292 && c.practice.count == 377)
         precondition(c.words.contains { $0.text == "ekkeri" })
@@ -65,6 +136,7 @@ struct Tests {
         let data = try Data(contentsOf: url)
         let c = try Course.load(data)
         try checkSpeaking(c)
+        try checkConversations(c)
         let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
         precondition((try? Course.load(Data(invalid.utf8))) == nil)
         precondition(normalized("Sa   FADla") == normalized("sa fadla"))

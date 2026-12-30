@@ -190,6 +190,8 @@ struct Course: Codable {
     let reference: [Term]
     let practice: [String:Practice]
     let listening: [[String]]
+    let conversations: [Conversation]
+    let expanded: [ExpandedSource]
     var words: [Term] {
         dictionary.filter { practice[$0.id] != nil && !$0.text.contains(" ") }
             .sorted { $0.text.lowercased() < $1.text.lowercased() }
@@ -206,6 +208,9 @@ struct Course: Codable {
     static func load(_ data: Data) throws -> Course {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
+              c.expanded.map(\.number) == Array(7...27),
+              c.conversations.count >= 10,
+              c.conversations.allSatisfy({ $0.isValid(in: Set(c.spoken.map(\.id))) }),
               c.books.map(\.number) == Array(1...6),
               c.books.allSatisfy({ !$0.scenes.isEmpty && $0.url.hasPrefix("https://www.penguinrandomhouse.com/books/") }),
               Set(c.listening.joined()) == Set(c.spoken.map(\.id)),
@@ -266,6 +271,7 @@ struct Study: Codable, Equatable {
     var progress = [String: Skill]()
     var completed = Set<Int>()
     // Optional counters let v0.5.0 snapshots decode without a migration.
+    var journey: Journey?
     var heard: Int?
     var understood: Int?
     var saved = Set<String>()
@@ -505,5 +511,189 @@ enum VoiceLab {
         let order = distances.indices.sorted { distances[$0] < distances[$1] }
         let d = distances[order[0]]
         return d < 0.16 && distances[order[1]]-d > 0.026 ? order[0] : nil
+    }
+}
+
+struct ExpandedSource: Codable {
+    let number: Int
+    let title, kind, series, focus, url: String
+    let synopsis, excerpt: [String]
+    let sample: String?
+
+    func matches(_ text: String) -> Bool {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty || ([title, kind, series] + synopsis + excerpt).contains { $0.localizedCaseInsensitiveContains(q) }
+    }
+}
+
+struct Exchange: Codable, Equatable {
+    let partner: String?
+    let cue, answer: String
+    var options: [String]
+    func shuffled() -> Exchange {
+        var copy = self
+        copy.options.shuffle()
+        return copy
+    }
+}
+struct Route: Codable {
+    let intent: String
+    let steps: [Exchange]
+    let outcome: String
+}
+struct Conversation: Codable, Identifiable {
+    let id, title, setting: String
+    let opening: Exchange
+    let routes: [Route]
+    func start() -> DialogueRun { DialogueRun(scene: id, turns: [opening.shuffled()]) }
+}
+
+struct DialogueRun: Codable, Equatable {
+    let scene: String?
+    var turns: [Exchange]
+    var branch: Int?
+    var words = false
+    var index = 0
+    var draft = ""
+    var assisted = false
+    var feedback: String?
+    var correct = false
+    var independent = 0
+    var turn: Exchange? { turns.indices.contains(index) ? turns[index] : nil }
+    var choosing: Bool { turn == nil && scene != nil && branch == nil }
+    var finished: Bool { turn == nil && !choosing }
+
+    func choose(_ c: Course, _ n: Int) -> DialogueRun {
+        guard choosing, let s = c.conversations.first(where: { $0.id == scene }),
+              s.routes.indices.contains(n) else { return self }
+        var copy = self
+        copy.branch = n
+        copy.turns += s.routes[n].steps.map { $0.shuffled() }
+        return copy
+    }
+}
+
+private extension Entry {
+    var recallKey: String { id.hasPrefix("ref_") ? "\(id)/\(text)" : "\(id)/\(revision)" }
+}
+struct Journey: Codable, Equatable {
+    var streaks = [String:Int]()
+    var endings = Set<String>()
+    var active: DialogueRun?
+}
+
+struct Recall {
+    let entry: Entry
+    let level: Int?
+    let due, saved: Bool
+    var priority: Int {
+        if level == 0 { return 0 }
+        if due { return 1 }
+        if saved && level == nil { return 2 }
+        if let level, level < 3 { return 3 }
+        if saved { return 4 }
+        return level == nil ? 5 : 6
+    }
+    var reason: String { ["Needs practice","Review due","Bookmarked","Learning","Bookmarked","New","Mastered"][priority] }
+}
+
+extension Array where Element == Recall {
+    func revision(_ c: Course, words: Bool = false) -> DialogueRun? {
+        let focus = filter { words || $0.level != nil || $0.saved }.shuffled().sorted { $0.priority < $1.priority }.prefix(5)
+        guard !focus.isEmpty else { return nil }
+        let turns = focus.map { item -> Exchange in
+            let e = item.entry
+            let group: [String]
+            if words {
+                group = self.filter { $0.entry.meaning.lowercased() != e.meaning.lowercased() }.map { $0.entry.id }
+            } else {
+                group = c.listening.first { $0.contains(e.id) }!
+            }
+            let others = group.filter { $0 != e.id }.shuffled().prefix(2)
+            return Exchange(partner: nil, cue: "\(item.reason) · \(e.meaning)", answer: e.id,
+                            options: [String](others) + [e.id]).shuffled()
+        }
+        return DialogueRun(scene: nil, turns: turns, words: words)
+    }
+}
+
+extension Course {
+    // Word practice reuses the recorded form without scheduling it as a new lesson.
+    func prompt(_ id: String) -> Entry {
+        if let e = items.first(where: { $0.id == id }) { return e }
+        let t = reference.first { $0.id == id }!
+        return Entry(id: id, text: t.text, meaning: t.meaning, stress: t.stress ?? "",
+                     cue: t.meaning, usage: t.note, revision: 1, reviewed: true, page: nil, document: nil)
+    }
+
+    func recording(_ id: String) -> String { reference.first { $0.id == id }?.clip ?? id }
+}
+
+extension Study {
+    var history: Journey { journey ?? Journey() }
+    func recall(_ e: Entry) -> Int? {
+        history.streaks[e.recallKey] ?? progress["\(e.recallKey)/type"]?.stage
+    }
+    func vocabulary(_ c: Course, _ today: Int, words: Bool = false) -> [Recall] {
+        let deck = words ? c.words.map { c.prompt($0.id) } : c.spoken
+        return deck.map { e in
+            let typed = progress["\(e.recallKey)/type"]
+            return Recall(entry: e, level: recall(e), due: (typed?.due ?? Int.max) <= today, saved: saved.contains(e.id))
+        }
+    }
+
+    mutating func dialogue(_ r: DialogueRun?) {
+        var h = history
+        h.active = r
+        journey = h
+    }
+
+    // One score per turn. Corrections can advance the story without
+    // changing a failed attempt into an unaided answer.
+    mutating func reply(_ c: Course, _ value: String?) {
+        var h = history
+        guard var r = h.active, let turn = r.turn, !r.correct else { return }
+        let e = c.prompt(turn.answer)
+        let correct = value.map { Step(id: e.id, kind: "translate").matches(e,$0) } ?? false
+        let first = correct && !r.assisted
+        h.streaks[e.recallKey] = first ? min(3,(recall(e) ?? 0) + 1) : 0
+        if correct { r.feedback = nil }
+        else if value == nil { r.feedback = "Use the choices below." }
+        else if let id = turn.options.first(where: { c.prompt($0).text == value }) {
+            r.feedback = "That means “\(c.prompt(id).meaning)”. Try again."
+        } else {
+            r.feedback = "Check the spelling and word breaks. Try a choice below."
+        }
+        r.correct = correct
+        r.assisted = !first
+        if first { r.independent += 1 }
+        h.active = r
+        journey = h
+    }
+
+    mutating func nextReply() {
+        var h = history
+        guard var r = h.active, r.correct else { return }
+        r.index += 1
+        r.assisted = false
+        r.feedback = nil
+        r.correct = false
+        r.draft = ""
+        if r.finished, let scene = r.scene, let branch = r.branch {
+            h.endings.insert("\(scene)/\(branch)")
+        }
+        h.active = r
+        journey = h
+    }
+}
+
+private extension Conversation {
+    func isValid(in ids: Set<String>) -> Bool {
+        guard routes.count == 2, routes.allSatisfy({ $0.steps.count == 2 }) else { return false }
+        let turns = [opening] + routes.flatMap { $0.steps }
+        return turns.allSatisfy { t in
+            ids.contains(t.partner ?? "") && t.options.contains(t.answer) &&
+                Set(t.options).count == 3 && Set(t.options).isSubset(of: ids)
+        }
     }
 }

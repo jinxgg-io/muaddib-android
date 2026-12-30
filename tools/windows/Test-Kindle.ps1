@@ -57,8 +57,8 @@ Chakobsa outside this series.
 '@
 $entries = @(Read-MuadDibClippings $fixture)
 $summary = @(Get-MuadDibSummary $entries)
-if ($entries.Count -ne 6 -or $summary.Count -ne 6) { throw 'Wrong number of entries' }
-if (@($summary | Where-Object { $_.Highlights -ne 1 }).Count) { throw 'Title filter failed' }
+if ($entries.Count -ne 7 -or $summary.Count -ne 27) { throw 'Wrong number of entries' }
+if (@($summary | Where-Object { $_.Highlights -eq 1 }).Count -ne 7 -or $summary[12].Source -ne 'Expanded novel' -or $summary[12].Highlights -ne 1) { throw 'Title filter failed' }
 if (@($summary | Where-Object { $_.LanguageClues -eq 1 }).Count -ne 3) { throw 'Marker count failed' }
 if ($summary[0].Locations[0] -ne '17-18') { throw 'Location failed' }
 if ((ConvertTo-Json -InputObject $summary -Depth 4) -match 'clue\.|personal|Another book|Fifth|unrelated|Someone Else') { throw 'Unwanted report content' }

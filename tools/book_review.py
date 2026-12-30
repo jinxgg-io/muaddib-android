@@ -25,7 +25,9 @@ def catalogue():
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     data = json.loads((BASE.parent / "apple/MuadDib.swiftpm/Resources/course.json").read_text(encoding="utf-8"))
-    return {"titles": [b["title"] for b in data["books"]],
+    return {"titles": [b["title"] for b in data["books"] + data["expanded"]],
+            "sources": ["Original novel"] * len(data["books"]) +
+                       [f"Expanded · {b['kind']}" for b in data["expanded"]],
             "terms": [t["text"] for t in data["reference"] if t["category"] in ("Literary", "Fremen", "Novel")]}
 
 
@@ -104,7 +106,10 @@ def clippings(text, title):
         if len(lines) < 3 or "highlight" not in lines[1].casefold():
             continue
         header = re.sub(r"(?:\s*\([^()]*\))+\s*$", "", lines[0])
-        if normal(header).replace(": ", " ") != normal(title).replace(": ", " "):
+        label = normal(header).replace(": ", " ")
+        if normal(title).startswith("house ") and label.startswith("dune "):
+            label = label[5:]
+        if label != normal(title).replace(": ", " "):
             continue
         loc = re.search(r"\b(?:location|loc\.?)\s*([\d,]+(?:[-–][\d,]+)?)", lines[1], re.I)
         yield "Kindle " + (loc[1] if loc else "highlight"), " ".join(lines[2:])
@@ -167,16 +172,18 @@ def review(path, book, data):
     if not words:
         raise ValueError("No readable text for this selection. Check the book and export format.")
     # Keep paths, titles from the file, source prose and user notes out of the report.
-    return {"book": title, "scope": "provided text only", "blocks": blocks, "words": words,
+    return {"book": title, "source": data["sources"][book - 1],
+            "confidence": "spelling matches only", "scope": "provided text only", "blocks": blocks, "words": words,
             "review": pointers,
             "terms": {k: {"count": v, "examples": examples[k]} for k, v in sorted(counts.items())}}
 
 
 def main():
     data = catalogue()
+    numbers = range(1, len(data["titles"]) + 1)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, nargs="?")
-    parser.add_argument("--book", type=int, choices=range(1, 7))
+    parser.add_argument("--book", type=int, choices=numbers)
     parser.add_argument("--out", type=Path, help="New report file, never overwritten")
     args = parser.parse_args()
     if args.file is None:
@@ -192,9 +199,9 @@ def main():
     if args.book is None:
         for i, title in enumerate(data["titles"], 1):
             print(i, title)
-        args.book = int(input("Book number (1-6) > "))
-        if args.book not in range(1, 7):
-            parser.error("Choose book 1 through 6.")
+        args.book = int(input(f"Book number (1-{numbers[-1]}) > "))
+        if args.book not in numbers:
+            parser.error(f"Choose book 1 through {numbers[-1]}.")
     result = review(args.file, args.book, data)
     output = args.out or Path.cwd() / f"MuadDib-review-{args.book}.json"
     with output.open("x", encoding="utf-8") as file:

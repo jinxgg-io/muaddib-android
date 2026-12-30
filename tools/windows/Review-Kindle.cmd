@@ -13,7 +13,17 @@ exit /b %RESULT%
 # BEGIN POWERSHELL
 param([switch]$TestOnly)
 $ErrorActionPreference = 'Stop'
-$books = @('Dune','Dune Messiah','Children of Dune','God Emperor of Dune','Heretics of Dune','Chapterhouse: Dune')
+$books = @(
+    'Dune','Dune Messiah','Children of Dune',
+    'God Emperor of Dune','Heretics of Dune','Chapterhouse: Dune',
+    'The Butlerian Jihad','The Machine Crusade','The Battle of Corrin',
+    'Sisterhood of Dune','Mentats of Dune','Navigators of Dune',
+    'House Atreides','House Harkonnen','House Corrino',
+    'Princess of Dune','The Duke of Caladan','The Lady of Caladan',
+    'The Heir of Caladan','Paul of Dune','The Winds of Dune',
+    'Hunters of Dune','Sandworms of Dune','The Road to Dune',
+    'Tales of Dune','Sands of Dune','The Dune Encyclopedia'
+)
 $signals = '(?i)\b(?:chakobsa|bhotani|(?:hunting|battle|fremen) (?:language|tongue)|fremen word|in fremen|means|meaning of|literally|translated as)\b'
 
 function Get-MuadDibTitle([string]$Header) {
@@ -22,6 +32,8 @@ function Get-MuadDibTitle([string]$Header) {
     $label = $label -replace '(?i)\s*\((?:the )?dune(?: chronicles| saga| series)?\)$',''
     $label = $label -replace '(?i)\s*\((?:english|kindle) edition\)$',''
     $label = $label -replace '(?i)^chapterhouse[: ]+dune$', 'Chapterhouse: Dune'
+    $label = $label -replace '\s*\((?:Brian Herbert|Herbert,? Brian|Kevin J\.? Anderson|Anderson,? Kevin J\.?|Willis E\.? McNelly)(?:[,;& ]+(?:and )?(?:Brian Herbert|Herbert,? Brian|Kevin J\.? Anderson|Anderson,? Kevin J\.?))*\)$',''
+    $label = $label -replace '^Dune:\s+(?=House )',''
     foreach ($title in $books) {
         if ($label -eq $title) { return $title }
     }
@@ -52,6 +64,7 @@ function Get-MuadDibSummary([object[]]$Entries) {
         $clues = @($hits | Where-Object { $_.Signal })
         [pscustomobject]@{
             Book=$title
+            Source=if ($title -in $books[0..5]) { 'Original novel' } elseif ($title -in $books[6..22]) { 'Expanded novel' } elseif ($title -in $books[23..25]) { 'Collection' } else { 'Reference' }
             Highlights=$hits.Count
             LanguageClues=$clues.Count
             Locations=@($clues | ForEach-Object { $_.Location } | Where-Object { $_ })
@@ -138,7 +151,7 @@ function Read-MuadDibSource {
 
 if ($TestOnly) { return }
 try {
-    Write-Host 'Finding Kindle highlights for the original six Frank Herbert novels.'
+    Write-Host 'Finding Kindle highlights for six original novels and 21 expanded sources.'
     Write-Host 'Only English highlight records in My Clippings.txt are checked. No book files are copied or unlocked.'
     $entries = @(Read-MuadDibClippings (Read-MuadDibSource))
     $summary = @(Get-MuadDibSummary $entries)
