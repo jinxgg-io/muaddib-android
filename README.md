@@ -34,6 +34,8 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 
 ## Reading the novels
 
+With a reader connected to Windows 11, use [Review-Kindle.cmd](tools/windows/Review-Kindle.cmd) to find your English highlights across all six titles. [USB instructions](docs/book-review.md#kindle-connected-to-windows-11) explain what stays private.
+
 The [book guide](docs/book-review.md) lists the publisher samples examined for all six novels. Only selected passages have been checked. Book vocabulary stays separate from scored film dialogue. The optional Book Review ZIP includes a local tool to find language clues in a readable copy or highlight export. It works offline and leaves the public repository unchanged.
 
 ## Android 8 and later

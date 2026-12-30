@@ -30,4 +30,7 @@ __pycache__/
 *.azw*
 My Clippings.txt
 MuadDib-review-*.json
+MuadDib-Review-*/
+Dune-highlights-private.txt
+Dune-review.json
 private-books/

@@ -23,6 +23,17 @@ The 92 references cover 52 different cards. Two of the 53 earlier first-novel ca
 
 **Novel vocabulary** contains 38 other reading aids, including imperial ranks and Bene Gesserit terms. These cards explain a use in a scene. They make no claim about the original language of a word. All book cards remain silent and outside the scored speaking course.
 
+## Kindle connected to Windows 11
+
+For a Kindle attached over USB, download [Review-Kindle.cmd](https://github.com/jinxgg-io/muaddib-android/blob/main/tools/windows/Review-Kindle.cmd) with GitHub’s **Download raw file** button. This standalone launcher was added after the v0.4.1 ZIP. It uses Windows PowerShell 5.1, with no Python installation or execution policy changes.
+
+1. Unlock the reader, connect a USB data cable and select file transfer if asked. Confirm that you can see the Kindle in **File Explorer → This PC**.
+2. Save the launcher in a writable folder on your PC. Double-click it to look for **documents → My Clippings.txt**. It checks mounted drives and Kindle portable devices, including devices with an intermediate storage folder. You can also drag a local copy of My Clippings.txt onto the launcher.
+3. Review the counts for all six titles. If there are matches, a new folder beside the launcher contains **Dune-review.json** with counts and clue locations. It contains no passages. Press Enter to skip the optional private text export. Choosing **y** also saves **Dune-highlights-private.txt** for your own inspection.
+4. To check a candidate, locate the passage, verify the edition and share just the relevant short excerpt with its location. The counts alone cannot establish a translation. Keep the mixed clippings file private.
+
+The launcher reads only the clippings file. Portable-device transfer temporarily stages that file on the PC and deletes the temporary copy after reading. It never writes to the Kindle, opens a protected ebook or uploads a file. It accepts English highlight records with a recognised title, ignores notes and bookmarks, and removes identical repeats at the same location. Unrecognised editions, omnibus headings and other languages can produce empty results. Use the individual notebook option below if needed. Zero matching highlights says nothing about which titles are on the device.
+
 ## Check a readable file on Windows
 
 1. Download the Book Review ZIP from [the release](https://github.com/jinxgg-io/muaddib-android/releases/tag/v0.4.1) and extract it to a writable folder. Keep private reading files outside the public checkout.

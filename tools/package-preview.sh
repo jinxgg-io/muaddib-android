@@ -39,7 +39,8 @@ out, version = Path(sys.argv[1]), sys.argv[2]
 with zipfile.ZipFile(out / f'MuadDib-Book-Review-{version}.zip', 'w', compression=zipfile.ZIP_DEFLATED) as kit:
     kit.write('tools/book_review.py', 'book_review.py')
     kit.writestr('book_terms.json', json.dumps(catalogue(), ensure_ascii=False))
-    kit.writestr('Review-Books.cmd', Path('tools/windows/Review-Books.cmd').read_text().replace('\n', '\r\n'))
+    for launcher in ('Review-Books.cmd', 'Review-Kindle.cmd'):
+        kit.writestr(launcher, (Path('tools/windows') / launcher).read_text().replace('\n', '\r\n'))
     kit.write('docs/book-review.md', 'Readme.md')
 deploy = 'Deploy-MuadDib.cmd'
 bundles = {'Windows': ['Setup-MuadDib.cmd', deploy], 'USB-Deploy': [deploy]}

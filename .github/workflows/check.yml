@@ -101,6 +101,9 @@ jobs:
           $parts = $script -split '(?m)^# BEGIN POWERSHELL\r?$', 2
           if ($parts.Length -ne 2 -or !$parts[1].Trim()) { throw 'Missing deployment script' }
           [void][scriptblock]::Create($parts[1])
+      - name: Test Kindle highlights and device folder layouts with Windows PowerShell 5.1
+        shell: powershell
+        run: .\tools\windows\Test-Kindle.ps1
       - name: Test Windows signing backup with a disposable key
         shell: powershell
         run: .\tools\windows\Enable-Updates.cmd --test
