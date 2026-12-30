@@ -206,15 +206,17 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
-                            Choice("Expeditions") { tutor = "trips" }
                             Choice("Conversation tutor") { tutor = "topics" }
-                            Choice("Conversations") { showStats = false; talk = true }
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.weight(1f)) { Choice("Expeditions") { tutor = "trips" } }
+                                Box(Modifier.weight(1f)) { Choice("Conversations") { showStats = false; talk = true } }
+                            }
                             TrackPicker(track) { track = it }
                             if (track == "Foundations") PreviousPreview(course,study,today,update)
                             if (track == "Grammar") Text("Compare the forms, then practise from memory. These lessons use written examples.",color = Mist)
                             if (track == "Dialogue") Text("Practise production dialogue and rebuild sentences one word at a time.",color = Mist)
                             if (track == "Build") {
-                                Filters(listOf("Sentences","Forms"),branch) { branch = it }
+                                TrackPicker(branch,listOf("Sentences","Forms")) { branch = it }
                                 Text(if (branch == "Sentences") "Fill the gap, build with one spare word, then translate from memory."
                                     else "Change the form to fit the new role. Then recall the spelling without choices.",color = Mist)
                             }
@@ -385,9 +387,9 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrackPicker(selected: String, select: (String) -> Unit) {
+private fun TrackPicker(selected: String, names: List<String> = tracks, select: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        tracks.forEach { name ->
+        names.forEach { name ->
             FilterChip(selected == name,{ select(name) },{ Text(name) })
         }
     }
