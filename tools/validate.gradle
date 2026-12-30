@@ -13,6 +13,7 @@ def checkCourse = { course ->
     assert course.audio.keySet() == (spoken*.id + 'STILGAR_DUNE2_157' + course.reference*.clip.findAll { it }).toSet()
     assert course.books*.number == (1..6).toList()
     assert course.books*.title.toSet().size() == 6
+    assert course.spellings.every { id, aliases -> id in spoken*.id && aliases && aliases.every { it } }
     def references = course.reference.collectEntries { [(it.id):it] }
     course.books.each { book ->
         assert book.focus && book.title && book.scenes
@@ -33,12 +34,17 @@ def checkCourse = { course ->
             (row.category == 'Film' && (row.id.startsWith('ref_dialogue_') || row.id.startsWith('ref_written_')))
         assert row.text && row.meaning && row.location && row.note
         if (row.category == 'Film') {
+            if (row.screen != null) {
+                assert row.screen.cut && row.screen.speaker && row.screen.timecode ==~ /[0-9]{2}:[0-5][0-9]:[0-5][0-9]/
+            }
+            if (row.aliases != null) assert row.aliases && row.aliases.every { it }
             assert row.url.startsWith('https://dedalvs.com/work/') && row.url.contains('.pdf#page=')
             if (row.clip) {
                 assert row.stress && row.location.endsWith(row.clip)
                 assert dialogue(row.clip) || row.clip ==~ /[A-Z][A-Z0-9]*_DUNE2?_[0-9]+[A-Z]?/
             }
         } else if (row.category == 'Grammar') {
+            assert row.family && (row.family == 'Pronouns' || course.reference.any { it.category == 'Grammar' && it.text == row.family })
             assert row.url.startsWith("https://dedalvs.com/work/${grammar}#page=")
             assert !row.clip && !row.stress
             assert row.url.tokenize('=')[-1].toInteger() in 1..5
@@ -70,14 +76,46 @@ def checkCourse = { course ->
         assert row.revision >= 1 && row.text && row.meaning && (row.stress || row.id.startsWith("G_")) && row.cue && row.usage
         assert course.lessons.any { lesson -> lesson.steps.any { it.kind == "type" && it.id == row.id } }
     }
+    def skills = [] as Set
+    def vocabulary = course.items.collectMany { it.text.toLowerCase(Locale.ROOT).tokenize(' ') }.toSet()
+    def grammarForms = course.reference.findAll { it.category == 'Grammar' }*.text.toSet()
     course.lessons.each { lesson ->
         assert lesson.title && lesson.goal && lesson.steps.count { it.kind != 'show' } >= 4
-        assert lesson.track in [null,'Dialogue','Grammar']
+        assert lesson.track in [null,'Dialogue','Grammar','Build']
         if (lesson.track == 'Grammar') assert lesson.table?.size() == 3
         def introduced = [] as Set
         lesson.steps.each { step ->
             def row = course.items.find { it.id == step.id }
-            assert row && step.kind in ['show','type','stress','choose','read','order']
+            assert row
+            if (step.kind != 'show') assert skills.add([step.id,step.kind])
+            if (lesson.track == 'Build') {
+                assert lesson.table?.size() == 3
+                def forms = row.id.startsWith('G_')
+                assert step.kind in (forms ? ['transform','inflect'] : ['gap','build','translate'])
+                def words = row.text.toLowerCase(Locale.ROOT).tokenize(' ')
+                if (forms) assert step.prompt
+                else assert words.size() >= 2 && words.toSet().size() == words.size()
+                if (step.kind in ['inflect','translate']) {
+                    assert !step.options
+                } else {
+                    assert step.options && step.options.toSet().size() == step.options.size()
+                    if (step.kind == 'transform') {
+                        assert step.options.size() == 3 && row.text in step.options
+                        assert step.options.every { it in grammarForms }
+                    } else {
+                        assert step.options.every { it in vocabulary }
+                        if (step.kind == 'gap') {
+                            assert step.slot instanceof Integer && step.slot >= 0 && step.slot < words.size()
+                            assert step.options.size() == 3 && words[step.slot] in step.options
+                        } else {
+                            assert step.options.size() == words.size() + 1
+                            assert step.options.take(words.size()) == words
+                        }
+                    }
+                }
+                return
+            }
+            assert step.kind in ['show','type','stress','choose','read','order']
             assert (lesson.track == 'Grammar') == row.id.startsWith('G_')
             assert (lesson.track == 'Dialogue') == dialogue(row.id)
             if (step.kind == 'order') {

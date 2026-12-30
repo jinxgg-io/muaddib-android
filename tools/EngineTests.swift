@@ -20,12 +20,35 @@ struct Tests {
                 state.advance()
             }
         }
-        precondition(state.progress.count == 346 && state.completed == Set(c.lessons.indices))
-        precondition(c.lessons.count == 50 && c.items.count == 152 && c.spoken.count == 116 && c.audio.count == 400)
+        precondition(state.progress.count == 526 && state.completed == Set(c.lessons.indices))
+        precondition(c.lessons.count == 74 && c.items.count == 152 && c.spoken.count == 116 && c.audio.count == 433)
         let terms = c.dictionary
-        precondition(terms.count == 1052 && terms.lookup("", "Film").count == 663)
+        precondition(terms.count == 1154 && terms.lookup("", "Film").count == 765)
         precondition(terms.lookup("", "Lessons").count == 116)
-        precondition(terms.lookup("", "Dialogue").count == 240)
+        precondition(terms.lookup("", "Dialogue").count == 256)
+        let bank = c.lessons.filter { $0.track == "Build" }.flatMap(\.steps)
+        for kind in ["gap","build","translate","transform","inflect"] {
+            precondition(bank.filter { $0.kind == kind }.count == 36)
+        }
+        let first = bank[0], starter = c.entry(bank[0].id)
+        precondition(first.gap(starter) == "____ omiith" && first.answer(starter) == "she")
+        let tr = bank.first { $0.kind == "translate" && $0.id == starter.id }!
+        precondition(!tr.matches(starter, "sheomiith") && tr.matches(starter, " She  OMIITH! "))
+        var bankRun = Study()
+        bankRun.start(c, 50, 1)
+        for q in bankRun.session.steps where q.kind == "build" {
+            let words = q.words(c.entry(q.id)), tiles = q.options!
+            precondition(tiles.count == words.count + 1 && Array(tiles.prefix(words.count)) != words)
+        }
+        let legacy = try JSONDecoder().decode(Step.self, from: Data(#"{"kind":"type","id":"CCE_1"}"#.utf8))
+        precondition(legacy.matches(c.entry(legacy.id), "sa fadla"))
+        precondition(terms.lookup("", "Film").allSatisfy { $0.evidence != nil })
+        precondition(terms.lookup("Qithlasha", "Film").first?.text == "Qithlas-ha")
+        precondition(terms.lookup("Muad’Dib", "Film").first?.text == "Mwaddib")
+        precondition(terms.families.count == 11)
+        precondition(terms.lookup("", "Grammar", family: "ekkeri").count == 12)
+        precondition(terms.lookup("shuna", "Grammar").filter { $0.family == "shuna" }.count == 46)
+        precondition(terms.lookup("", "Grammar", family: "nakala").count == 49)
         let grammar = terms.lookup("", "Grammar")
         precondition(grammar.count == 196 && grammar.allSatisfy { $0.clip == nil })
         precondition(terms.lookup("un kairi", "Grammar").first?.text == "un-kairi")

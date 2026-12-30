@@ -25,7 +25,7 @@ data class Entry(
         else -> "Dune · David J. Peterson · p. $page"
     }
 }
-val tracks = listOf("Foundations","Dialogue","Grammar")
+val tracks = listOf("Foundations","Dialogue","Grammar","Build")
 data class Lesson(
     val title: String, val goal: String, val steps: List<Step>,
     val track: String? = null, val table: List<String>? = null
@@ -43,27 +43,38 @@ data class Book(
 data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
     val credits: String, val category: String, val audio: Map<String,String>,
-    val reference: List<Term>, val audioBytes: Long, val books: List<Book>
+    val reference: List<Term>, val audioBytes: Long, val books: List<Book>,
+    val spellings: Map<String,List<String>> = emptyMap()
 ) {
     val spoken get() = items.filterNot { it.isGrammar }
     fun dictionary() = spoken.map {
         Term(it.id,it.text,it.meaning,"Film",it.credits(this) + " · " + it.id,
-            it.source(this),it.usage,it.stress,it.id)
+            it.source(this),it.usage,it.stress,it.id,aliases = spellings[it.id])
     } + reference
     fun entry(id: String) = items.first { it.id == id }
     fun templates() = lessons.flatMap { it.steps }.filter { it.kind != "show" }
 }
 
+data class ScreenCredit(val cut: String, val timecode: String, val speaker: String)
+
 data class Term(
     val id: String, val text: String, val meaning: String, val category: String,
-    val location: String, val url: String, val note: String, val stress: String?, val clip: String?
+    val location: String, val url: String, val note: String, val stress: String?, val clip: String?,
+    val family: String? = null, val aliases: List<String>? = null, val screen: ScreenCredit? = null
 ) {
+    val evidence: String? get() = when {
+        category != "Film" -> null
+        screen != null -> "On screen · ${screen.cut} · ${screen.timecode} · ${screen.speaker}"
+        id.startsWith("CCE_") -> "Creator phrase guide"
+        clip == null -> "Written source · screen use unchecked"
+        else -> "Production recording · screen use unchecked"
+    }
     val isLesson get() = !id.startsWith("ref_")
     val isBook get() = category == "Literary" || category == "Fremen" || category == "Novel"
     val isDialogue get() = url.contains("/walla/") || url.contains("/battlecries.pdf")
     val label get() = when {
         category == "Grammar" -> "Grammar · written"
-        id.startsWith("ref_written_") -> "Film · written"
+        id.startsWith("ref_written_") -> if (clip == null) "Film · written" else "Film · phrase"
         isDialogue && !isLesson -> "Film · dialogue"
         isLesson -> "Film · lesson"
         category == "Film" -> "Film · word"
@@ -79,13 +90,14 @@ val collections = listOf("All","Film","Books","Lessons","Dialogue","Grammar","Li
 private fun lookupKey(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
     .lowercase(Locale.ROOT).filter(Char::isLetterOrDigit)
 
-fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null, book: Book? = null): List<Term> {
+fun List<Term>.families() = mapNotNull { it.family }.distinct()
+fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null, book: Book? = null, family: String? = null): List<Term> {
     val q = lookupKey(query)
     return asSequence().filter {
         (collection == "All" || collection == it.category || (collection == "Lessons" && it.isLesson)
             || (collection == "Dialogue" && it.isDialogue)
             || (collection == "Books" && it.isBook && (book == null || book.includes(it)))) &&
-            (saved == null || it.id in saved)
+            (saved == null || it.id in saved) && (collection != "Grammar" || family == null || it.family == family)
     }.mapNotNull { term ->
         val form = lookupKey(term.text)
         val meaning = lookupKey(term.meaning)
@@ -96,6 +108,8 @@ fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = n
                 else -> 2
             }
             q.isEmpty() || form == q -> 0
+            term.aliases?.any { lookupKey(it) == q } == true -> 1
+            term.family?.let { lookupKey(it) } == q -> 1
             meaning == q -> 1
             form.startsWith(q) -> 2
             meaning.startsWith(q) -> 3
@@ -107,19 +121,41 @@ fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = n
     }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }.toList()
 }
 
-data class Step(val kind: String, val id: String, val options: List<String>? = null) {
+data class Step(
+    val kind: String, val id: String, val options: List<String>? = null,
+    val slot: Int? = null, val prompt: String? = null
+) {
+    val isTyped get() = kind in typedKinds
+    val isBank get() = kind == "order" || kind == "build"
+    fun words(e: Entry) = e.text.lowercase(Locale.ROOT).split(" ")
+    fun gap(e: Entry) = words(e).mapIndexed { i,w -> if (i == slot) "____" else w }.joinToString(" ")
+    fun matches(e: Entry, value: String) = when (kind) {
+        "type" -> normal(value) == normal(e.text)
+        "translate", "inflect" -> sentenceKey(value) == sentenceKey(e.text)
+        else -> value == solution(e)
+    }
     fun key(e: Entry) = "$id/${e.revision}/$kind"
     fun solution(e: Entry) = when (kind) {
+        "gap" -> words(e)[requireNotNull(slot)]
+        "build" -> words(e).joinToString(" ")
         "read" -> e.meaning
         "stress" -> e.stress
         else -> e.text
     }
     fun question(e: Entry) = when (kind) {
+        "transform", "inflect" -> requireNotNull(prompt)
+        "translate", "gap", "build" -> e.meaning
         "read" -> "What does this mean?"
         "stress" -> "Which syllables carry the stress?"
         else -> e.cue
     }
 }
+
+val typedKinds = setOf("type","translate","inflect")
+
+// Keep word boundaries in new translation drills. Existing typing grades stay unchanged.
+private fun sentenceKey(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC)
+    .trim().trimEnd('.', '?', '!').trim().lowercase(Locale.ROOT).split(Regex("\\s+")).joinToString(" ")
 
 data class Progress(val stage: Int, val due: Long)
 data class Run(
@@ -146,7 +182,7 @@ data class Study(
 ) {
     fun due(course: Course, today: Long) = course.templates().filter {
         (progress[it.key(course.entry(it.id))]?.due ?: Long.MAX_VALUE) <= today
-    }.sortedBy { it.kind != "type" }
+    }.sortedBy { !it.isTyped }
 
     fun start(course: Course, lesson: Int, today: Long): Study {
         val questions = if (lesson == -1) due(course, today) else course.lessons[lesson].steps
@@ -154,9 +190,11 @@ data class Study(
         val steps = questions.map { step ->
             val options = step.options?.shuffled()
             // Never hand the learner an already assembled sentence.
-            if (step.kind == "order" && options != null && options == step.options)
-                step.copy(options = options.drop(1) + options.first())
-            else step.copy(options = options)
+            if (step.isBank && options != null) {
+                val e = course.entry(step.id)
+                val solved = options.take(step.words(e).size).joinToString(" ") == step.solution(e)
+                if (solved) step.copy(options = options.drop(1) + options.first()) else step.copy(options = options)
+            } else step.copy(options = options)
         }
         return copy(run = Run(lesson, steps))
     }
@@ -166,8 +204,7 @@ data class Study(
         val s = r.step ?: return this
         if (r.correct != null || s.kind == "show") return this
         val entry = course.entry(s.id)
-        val correct = if (s.kind == "type") normal(value) == normal(entry.text)
-            else value == s.solution(entry) // Case carries stress information.
+        val correct = s.matches(entry,value)
         val next = r.copy(correct = correct, draft = value)
         val key = s.key(entry)
         if (key in r.first) return copy(run = next)

@@ -75,5 +75,24 @@ class LessonSmokeTest {
         find("ne")
         ui.onNodeWithText("Listen").assertDoesNotExist()
         ui.onNodeWithText("Practise speaking").assertDoesNotExist()
+        ui.onNodeWithText("Learn").performClick()
+        find("Build").performClick()
+        find("Forms").performClick()
+        find("Change the speaker")
+        find("Sentences").performClick()
+        find("One listener or many")
+        ui.onAllNodesWithText("Begin")[0].performScrollTo().performClick()
+        find("____ omiith")
+        for (word in listOf("she", "kaah", "mem")) {
+            find(word).performClick()
+            find("Missing word · $word")
+            find("Correct")
+            find("Continue").performClick()
+        }
+        find("kaah").performClick()
+        find("Check order").assertIsNotEnabled()
+        find("omiith").performClick()
+        find("Check order").performClick()
+        find("Correct")
     }
 }

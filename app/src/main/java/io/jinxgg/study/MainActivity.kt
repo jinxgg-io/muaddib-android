@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var track by rememberSaveable { mutableStateOf(tracks.first()) }
+    var branch by rememberSaveable { mutableStateOf("Sentences") }
     var article by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var today by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
@@ -156,24 +157,30 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.4.2",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.5.0",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
-                            Filters(tracks,track) { track = it }
+                            TrackPicker(track) { track = it }
                             if (track == "Foundations") PreviousPreview(course,study,today,update)
                             if (track == "Grammar") Text("Compare the forms, then practise from memory. These lessons use written examples.",color = Mist)
                             if (track == "Dialogue") Text("Practise production dialogue and rebuild sentences one word at a time.",color = Mist)
+                            if (track == "Build") {
+                                Filters(listOf("Sentences","Forms"),branch) { branch = it }
+                                Text(if (branch == "Sentences") "Fill the gap, build with one spare word, then translate from memory."
+                                    else "Change the form to fit the new role. Then recall the spelling without choices.",color = Mist)
+                            }
                             course.lessons.forEachIndexed { i,l ->
                                 if ((l.track ?: "Foundations") != track) return@forEachIndexed
+                                if (track == "Build" && (branch == "Forms") != (l.steps.first().kind == "transform")) return@forEachIndexed
                                 Panel {
                                     Label("${(i+1).toString().padStart(2,'0')}   /   " + if (i in study.completed) "Complete" else "Encounter")
                                     Heading(l.title)
                                     Text(l.goal)
                                     l.table?.let { forms ->
                                         var show by rememberSaveable(i) { mutableStateOf(false) }
-                                        TextButton({ show = !show }) { Text(if (show) "Hide forms" else "Compare forms") }
+                                        TextButton({ show = !show }) { Text(if (show) "Hide examples" else if (track == "Build") "Preview examples" else "Compare forms") }
                                         if (show) forms.forEach { Text(it,color = Sand) }
                                     }
                                     Action(if (r?.lesson == i && r.step != null) "Continue" else if (i in study.completed) "Practise again" else "Begin") { open(i) }
@@ -198,8 +205,9 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             if (r != null && due.isEmpty()) {
                                 Label("Session complete")
                                 Heading(r.title(course))
-                                val recall = r.first.filterKeys { it.endsWith("/type") }
-                                Text("${recall.values.count { it }} of ${recall.size} typed from memory on the first try.")
+                                val recall = r.first.filterKeys { it.substringAfterLast('/') in typedKinds }
+                                if (recall.isNotEmpty()) Text("${recall.values.count { it }} of ${recall.size} typed from memory on the first try.")
+                                else Text("${r.first.values.count { it }} of ${r.first.size} correct on the first try.")
                                 r.steps.map { it.id }.distinct().forEach { id ->
                                     val e = course.entry(id)
                                     Text("${e.text}   ·   ${e.meaning}")
@@ -221,7 +229,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         AlertDialog(onDismissRequest = { source = null }, title = { Text(course.entry(id).text) },
             text = { Text("${course.category}\n\n${course.entry(id).credits(course)}\n\n$id · revision ${course.entry(id).revision}\n\n" +
                 if (course.entry(id).isGrammar) "Written form from the grammar tables."
-                else "Capital letters mark stressed syllables. Recordings come from dedalvs.com. Saved clips play offline.") },
+                else "Capital letters mark stress. Creator recordings play offline once saved. A production reading may differ from the final cut.") },
             confirmButton = { TextButton({ link(course.entry(id).source(course)) }) { Text("Open PDF ↗") } },
             dismissButton = { TextButton({ source = null }) { Text("Close") } })
     }
@@ -257,7 +265,15 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
         }
     } else {
         if (s.kind == "read" || s.kind == "stress") Heading(e.text)
+        when (s.kind) {
+            "gap" -> Label("Complete the line")
+            "build" -> Label("Use ${s.words(e).size} words · one spare")
+            "translate" -> Label("Translate into Chakobsa")
+            "transform" -> Label("Change the form")
+            "inflect" -> Label("Write the form")
+        }
         Text(s.question(e),fontSize = 22.sp,lineHeight = 28.sp)
+        if (s.kind == "gap" && r.correct == null) Panel { Heading(s.gap(e)) }
         if (r.correct != null) {
             Panel {
                 Text(when {
@@ -266,23 +282,40 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
                     else -> "Correct"
                 },color = if (r.correct) Mint else Sand,fontSize = 20.sp)
                 if (!r.correct) Text("Your answer · ${r.draft.ifBlank { "Skipped" }}",color = Mist)
+                if (s.kind == "gap") Text("Missing word · ${s.solution(e)}",color = Sand)
                 Heading(e.text)
                 Text(if (e.isGrammar) e.meaning else "${e.meaning}   ·   ${e.stress}")
                 Text(e.usage)
                 if (!e.isGrammar) Listen(e.id)
             }
-        } else if (s.kind == "order") {
+        } else if (s.isBank) {
+            val needed = s.words(e).size
             val words = s.options.orEmpty()
             val chosen = r.draft.split(' ').filter { it.isNotEmpty() }
             fun compose(wordsInOrder: List<String>) = update(study.copy(run = r.copy(draft = wordsInOrder.joinToString(" "))))
-            Label("Build the sentence")
+            if (s.kind == "order") Label("Build the sentence")
             Panel {
                 Text(r.draft.ifEmpty { "Tap the words in order" },color = Sand,fontSize = 21.sp)
-                TextButton({ compose(chosen.dropLast(1)) },enabled = chosen.isNotEmpty()) { Text("Undo") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ compose(chosen.dropLast(1)) },enabled = chosen.isNotEmpty()) { Text("Undo") }
+                    TextButton({ compose(emptyList()) },enabled = chosen.isNotEmpty()) { Text("Clear words") }
+                    Spacer(Modifier.weight(1f))
+                    Text("${chosen.size} / $needed",color = Mist)
+                }
             }
-            words.filterNot { it in chosen }.forEach { word -> Choice(word) { compose(chosen + word) } }
-            Action("Check order",chosen.size == words.size) { answer(r.draft) }
-        } else if (s.kind == "type") {
+            if (chosen.size < needed) {
+                words.filterNot { it in chosen }.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { word ->
+                            OutlinedButton({ compose(chosen + word) },modifier = Modifier.weight(1f).heightIn(min = 50.dp)) {
+                                Text(word,color = Sand,fontSize = 17.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Action("Check order",chosen.size == needed) { answer(r.draft) }
+        } else if (s.isTyped) {
             OutlinedTextField(r.draft,{ update(study.copy(run = r.copy(draft = it.take(80)))) },
                 modifier = Modifier.fillMaxWidth(),singleLine = true,label = { Text("Type in Chakobsa") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii,autoCorrectEnabled = false))
@@ -299,6 +332,16 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
     if (r.correct != null || s.kind == "show") {
         Action(if (r.index == r.steps.lastIndex) "Finish" else "Continue") { update(study.advance()) }
         TextButton({ source(e.id) }) { Text("Source  ·  ${e.id}") }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TrackPicker(selected: String, select: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tracks.forEach { name ->
+            FilterChip(selected == name,{ select(name) },{ Text(name) })
+        }
     }
 }
 
@@ -328,19 +371,41 @@ private fun BookPicker(books: List<Book>, book: Book?, select: (Int) -> Unit) {
 }
 
 @Composable
+private fun FamilyPicker(terms: List<Term>, family: String?, select: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val families = remember(terms) { terms.families() }
+    Box {
+        OutlinedButton({ open = true },modifier = Modifier.fillMaxWidth()) {
+            Text((family ?: "All word families") + "    ▾")
+        }
+        DropdownMenu(expanded = open,onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("All word families") },onClick = { select(null); open = false })
+            families.forEach { name ->
+                val gloss = terms.first { it.family == name }.meaning.substringBefore(" · ")
+                val title = if (name == "Pronouns") name else "$name · $gloss"
+                DropdownMenuItem(text = { Text(title) },onClick = { select(name); open = false })
+            }
+        }
+    }
+}
+
+@Composable
 fun Flashcards(course: Course, study: Study) {
     var onlySaved by rememberSaveable { mutableStateOf(false) }
     var collection by rememberSaveable { mutableStateOf("All") }
     var volume by rememberSaveable { mutableIntStateOf(0) }
     val book = course.books.getOrNull(volume - 1).takeIf { collection == "Books" }
-    var index by rememberSaveable(onlySaved,collection,volume) { mutableIntStateOf(0) }
-    var flip by rememberSaveable(onlySaved,collection,volume) { mutableStateOf(false) }
-    val deck = remember(course,study.saved,collection,onlySaved,book) {
-        course.dictionary().lookup("",collection,if (onlySaved) study.saved else null,book)
+    var family by rememberSaveable { mutableStateOf<String?>(null) }
+    val terms = remember(course) { course.dictionary() }
+    var index by rememberSaveable(onlySaved,collection,volume,family) { mutableIntStateOf(0) }
+    var flip by rememberSaveable(onlySaved,collection,volume,family) { mutableStateOf(false) }
+    val deck = remember(terms,study.saved,collection,onlySaved,book,family) {
+        terms.lookup("",collection,if (onlySaved) study.saved else null,book,family)
     }
     Label("Flashcards   /   free practice")
     Filters(collections,collection) { collection = it }
     if (collection == "Books") BookPicker(course.books,book) { volume = it }
+    if (collection == "Grammar") FamilyPicker(terms,family) { family = it }
     TextButton({ onlySaved = !onlySaved }) {
         Text(if (onlySaved) "Show all words" else "Use bookmarks")
     }
@@ -372,19 +437,21 @@ fun Dictionary(
     var onlySaved by rememberSaveable { mutableStateOf(false) }
     var volume by rememberSaveable { mutableIntStateOf(0) }
     val book = course.books.getOrNull(volume - 1).takeIf { collection == "Books" }
-    var expanded by rememberSaveable(search,collection,onlySaved,volume) { mutableStateOf<String?>(null) }
-    var limit by rememberSaveable(search,collection,onlySaved,volume) { mutableIntStateOf(15) }
+    var family by rememberSaveable { mutableStateOf<String?>(null) }
+    var expanded by rememberSaveable(search,collection,onlySaved,volume,family) { mutableStateOf<String?>(null) }
+    var limit by rememberSaveable(search,collection,onlySaved,volume,family) { mutableIntStateOf(15) }
     // A previous result can be far below the collection controls after a new search.
-    LaunchedEffect(search, collection, onlySaved, volume) { scroll.scrollTo(0) }
+    LaunchedEffect(search, collection, onlySaved, volume, family) { scroll.scrollTo(0) }
     val terms = remember(course) { course.dictionary() }
-    val results = remember(terms,search,collection,onlySaved,study.saved,book) {
-        terms.lookup(search,collection,if (onlySaved) study.saved else null,book)
+    val results = remember(terms,search,collection,onlySaved,study.saved,book,family) {
+        terms.lookup(search,collection,if (onlySaved) study.saved else null,book,family)
     }
     DisplayTitle("Dictionary")
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
         label = { Text("English or Chakobsa") },
         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Close,"Clear") } })
     Filters(collections,collection) { collection = it }
+    if (collection == "Grammar") FamilyPicker(terms,family) { family = it; search = "" }
     if (collection == "Books") {
         BookPicker(course.books,book) { volume = it }
         if (book == null) {
@@ -432,6 +499,13 @@ fun Dictionary(
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         e.stress?.let { Text(it,color = Sand) }
+                        e.evidence?.let { Text(it,color = Sand,fontSize = 14.sp) }
+                        e.aliases?.let { Text("Related spellings · ${it.joinToString(" · ")}",color = Mist) }
+                        e.family?.let { name ->
+                            if (name != family || collection != "Grammar") TextButton({
+                                family = name; collection = "Grammar"; search = ""; onlySaved = false
+                            }) { Text("Compare forms · $name") }
+                        }
                         Text(e.note)
                         e.clip?.let { Listen(it) }
                         if (!e.isBook) {

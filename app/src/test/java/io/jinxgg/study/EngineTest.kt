@@ -15,10 +15,10 @@ class EngineTest {
 
     @Test fun dictionarySearchAndBookmarksKeepSourcesSeparate() {
         val all = course.dictionary()
-        assertEquals(1052,all.size)
-        assertEquals(663,all.lookup("","Film").size)
+        assertEquals(1154,all.size)
+        assertEquals(765,all.lookup("","Film").size)
         assertEquals(116,all.lookup("","Lessons").size)
-        assertEquals(240,all.lookup("","Dialogue").size)
+        assertEquals(256,all.lookup("","Dialogue").size)
         assertEquals(196,all.lookup("","Grammar").size)
         assertTrue(all.lookup("","Grammar").all { it.clip == null })
         assertEquals("un-kairi",all.lookup("un kairi","Grammar").first().text)
@@ -71,9 +71,9 @@ class EngineTest {
         assertEquals(207,rows.size)
         val index = rows.associateBy { it[2] }
         assertEquals(rows.size,index.size)
-        val forms = course.reference.filter { it.clip != null }.groupingBy { it.clip }.eachCount()
+        val forms = course.reference.filter { it.clip != null && it.id.startsWith("ref_film_") }.groupingBy { it.clip }.eachCount()
         val lessons = course.lessons.flatMapIndexed { i, lesson ->
-            lesson.steps.map { it.id to (i+1).toString() }
+            lesson.steps.filter { it.kind == "show" }.map { it.id to (i+1).toString() }
         }.toMap()
         for ((id,row) in index) {
             assertEquals(lessons[id] ?: "",row[3])
@@ -122,9 +122,9 @@ class EngineTest {
     @Test fun creatorAudioOnly() {
         assertEquals(152, course.items.size)
         assertEquals(116, course.spoken.size)
-        assertEquals(50,course.lessons.size)
+        assertEquals(74,course.lessons.size)
         assertEquals(40,course.templates().count { it.kind == "order" })
-        assertEquals(400,course.audio.size)
+        assertEquals(433,course.audio.size)
         course.spoken.forEach {
             val base = when {
                 it.document?.contains("/walla/") == true -> "dune-part-two/walla"
@@ -155,6 +155,54 @@ class EngineTest {
         val merged = active.markPrevious(course,setOf(0),emptySet(),14)
         assertEquals(active.run,merged.run)
         assertEquals(Progress(1,10),merged.progress["CCE_1/1/read"])
+    }
+
+    @Test fun auditSeparatesContextClipsFromScreenClaims() {
+        val audit = File("../docs/film-audit.csv").readLines().drop(1)
+        assertEquals(140,audit.size)
+        assertEquals(140,audit.map { it.split(',')[1] }.distinct().size)
+        for (line in audit) {
+            val row = line.split(',')
+            assertEquals(row[2] in listOf("indexed","reference"),row[1] in course.audio)
+            assertEquals("unchecked",row.last())
+        }
+        val terms = course.dictionary()
+        assertTrue(terms.lookup("","Film").all { it.evidence != null })
+        assertEquals("Qithlas-ha",terms.lookup("Qithlasha","Film").first().text)
+        assertEquals("Mwaddib",terms.lookup("Muad’Dib","Film").first().text)
+        assertEquals("PAUL_DUNE2_154A",terms.first { it.id == "ref_written_addaamreshiiazaanta" }.clip)
+        assertEquals(11,terms.families().size)
+        assertEquals(12,terms.lookup("","Grammar",family="ekkeri").size)
+        assertEquals(46,terms.lookup("shuna","Grammar").count { it.family == "shuna" })
+        assertEquals(49,terms.lookup("","Grammar",family="nakala").size)
+        assertTrue(terms.lookup("","Grammar",family="Pronouns").all { it.clip == null })
+    }
+
+    @Test fun buildHasOneDecoyAndIndependentScores() {
+        val deck = course.lessons.filter { it.track == "Build" }.flatMap { it.steps }
+        for (kind in listOf("gap","build","translate","transform","inflect")) {
+            assertEquals(36,deck.count { it.kind == kind })
+        }
+        val q = deck.first()
+        val entry = course.entry(q.id)
+        assertEquals("____ omiith",q.gap(entry))
+        assertEquals("she",q.solution(entry))
+        val translate = deck.first { it.id == q.id && it.kind == "translate" }
+        assertFalse(translate.matches(entry,"sheomiith"))
+        assertTrue(translate.matches(entry," She  OMIITH! "))
+        val start = Study().start(course,50,5)
+        for (step in start.run!!.steps.filter { it.kind == "build" }) {
+            val e = course.entry(step.id)
+            val words = step.words(e)
+            val tiles = step.options!!
+            assertEquals(1,(tiles - words.toSet()).size)
+            assertNotEquals(words,tiles.take(words.size))
+            val restored = start.copy(run = Run(50,listOf(step),draft = tiles[0]))
+            assertEquals(restored,gson.fromJson(gson.toJson(restored),Study::class.java))
+        }
+        val legacy = gson.fromJson("""{"kind":"type","id":"CCE_1"}""",Step::class.java)
+        assertTrue(legacy.matches(course.entry(legacy.id),"sa fadla"))
+        assertEquals(526,course.templates().map { it.key(course.entry(it.id)) }.distinct().size)
     }
 
     @Test fun matching() {
@@ -210,7 +258,7 @@ class EngineTest {
             }
         }
         assertEquals(course.lessons.indices.toSet(),s.completed)
-        assertEquals(346,s.progress.size)
+        assertEquals(526,s.progress.size)
         assertTrue(s.progress.values.all { it == Progress(2,6) })
     }
 }

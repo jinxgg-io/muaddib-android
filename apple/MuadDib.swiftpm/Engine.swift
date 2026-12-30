@@ -28,8 +28,44 @@ struct Entry: Codable, Identifiable {
 struct Step: Codable, Equatable {
     let id, kind: String
     var options: [String]?
+    var slot: Int?
+    var prompt: String?
+    var isTyped: Bool { typedKinds.contains(kind) }
+    var isBank: Bool { kind == "order" || kind == "build" }
+    func words(_ e: Entry) -> [String] { e.text.lowercased().split(separator: " ").map(String.init) }
+    func gap(_ e: Entry) -> String {
+        words(e).enumerated().map { $0.offset == slot ? "____" : $0.element }.joined(separator: " ")
+    }
+    func instruction(_ e: Entry) -> String? {
+        switch kind {
+        case "gap": return "Complete the line"
+        case "build": return "Use \(words(e).count) words · one spare"
+        case "translate": return "Translate into Chakobsa"
+        case "transform": return "Change the form"
+        case "inflect": return "Write the form"
+        default: return nil
+        }
+    }
+    func question(_ e: Entry) -> String {
+        switch kind {
+        case "read": return "What does this mean?"
+        case "stress": return "Which syllables carry the stress?"
+        case "transform", "inflect": return prompt ?? e.cue
+        case "translate", "gap", "build": return e.meaning
+        default: return e.cue
+        }
+    }
+    func matches(_ e: Entry, _ value: String) -> Bool {
+        switch kind {
+        case "type": return normalized(value) == normalized(e.text)
+        case "translate", "inflect": return sentenceKey(value) == sentenceKey(e.text)
+        default: return value == answer(e)
+        }
+    }
     func answer(_ e: Entry) -> String {
         switch kind {
+        case "gap": return words(e)[slot!]
+        case "build": return words(e).joined(separator: " ")
         case "stress": return e.stress
         case "read": return e.meaning
         default: return e.text
@@ -38,7 +74,15 @@ struct Step: Codable, Equatable {
     func key(_ e: Entry) -> String { "\(id)/\(e.revision)/\(kind)" }
 }
 
-let tracks = ["Foundations","Dialogue","Grammar"]
+let typedKinds = ["type","translate","inflect"]
+private func sentenceKey(_ text: String) -> String {
+    let value = text.precomposedStringWithCanonicalMapping.lowercased()
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.replacingOccurrences(of: "[.!?]+$", with: "", options: .regularExpression)
+        .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+}
+
+let tracks = ["Foundations","Dialogue","Grammar","Build"]
 struct Lesson: Codable {
     let track: String?
     let table: [String]?
@@ -46,15 +90,28 @@ struct Lesson: Codable {
     let steps: [Step]
 }
 
+struct ScreenCredit: Codable {
+    let cut, timecode, speaker: String
+}
+
 struct Term: Codable, Identifiable {
     let id, text, meaning, category, location, url, note: String
     let stress, clip: String?
+    var family: String?
+    var aliases: [String]?
+    var screen: ScreenCredit?
+    var evidence: String? {
+        guard category == "Film" else { return nil }
+        if let screen { return "On screen · \(screen.cut) · \(screen.timecode) · \(screen.speaker)" }
+        if id.hasPrefix("CCE_") { return "Creator phrase guide" }
+        return clip == nil ? "Written source · screen use unchecked" : "Production recording · screen use unchecked"
+    }
     var isLesson: Bool { !id.hasPrefix("ref_") }
     var isBook: Bool { category == "Literary" || category == "Fremen" || category == "Novel" }
     var isDialogue: Bool { url.contains("/walla/") || url.contains("/battlecries.pdf") }
     var label: String {
         if category == "Grammar" { return "Grammar · written" }
-        if id.hasPrefix("ref_written_") { return "Film · written" }
+        if id.hasPrefix("ref_written_") { return clip == nil ? "Film · written" : "Film · phrase" }
         if isDialogue && !isLesson { return "Film · dialogue" }
         if isLesson { return "Film · lesson" }
         if category == "Film" { return "Film · word" }
@@ -72,7 +129,11 @@ private func lookupKey(_ text: String) -> String {
 }
 
 extension Array where Element == Term {
-    func lookup(_ query: String, _ collection: String, saved: Set<String>? = nil, book: Book? = nil) -> [Term] {
+    var families: [String] {
+        var seen = Set<String>()
+        return compactMap(\.family).filter { seen.insert($0).inserted }
+    }
+    func lookup(_ query: String, _ collection: String, saved: Set<String>? = nil, book: Book? = nil, family: String? = nil) -> [Term] {
         let q = lookupKey(query)
         var hits: [(rank: Int, form: String, term: Term)] = []
         for term in self {
@@ -81,11 +142,14 @@ extension Array where Element == Term {
                     (collection == "Dialogue" && term.isDialogue) ||
                     (collection == "Books" && term.isBook && (book?.includes(term) ?? true)) else { continue }
             if let saved, !saved.contains(term.id) { continue }
+            if collection == "Grammar", let family, term.family != family { continue }
             let form = lookupKey(term.text), meaning = lookupKey(term.meaning)
             let rank: Int
             if q.isEmpty && collection == "Books" {
                 rank = term.category == "Literary" ? 0 : (term.category == "Fremen" ? 1 : 2)
             } else if q.isEmpty || form == q { rank = 0 }
+            else if term.aliases?.contains(where: { lookupKey($0) == q }) == true { rank = 1 }
+            else if term.family.map(lookupKey) == q { rank = 1 }
             else if meaning == q { rank = 1 }
             else if form.hasPrefix(q) { rank = 2 }
             else if meaning.hasPrefix(q) { rank = 3 }
@@ -122,13 +186,14 @@ struct Course: Codable {
     let items: [Entry]
     let audio: [String:String]
     let audioBytes: Int
+    let spellings: [String:[String]]
     let reference: [Term]
     var spoken: [Entry] { items.filter { !$0.isGrammar } }
     var dictionary: [Term] {
         spoken.map { e in
             Term(id: e.id, text: e.text, meaning: e.meaning, category: "Film",
                  location: e.credits(self) + " · " + e.id, url: e.source(self),
-                 note: e.usage, stress: e.stress, clip: e.id)
+                 note: e.usage, stress: e.stress, clip: e.id, aliases: spellings[e.id])
         } + reference
     }
     func entry(_ id: String) -> Entry { items.first { $0.id == id }! }
@@ -146,7 +211,9 @@ struct Course: Codable {
               Set(c.audio.keys) == Set(c.spoken.map(\.id) + ["STILGAR_DUNE2_157"] + c.reference.compactMap(\.clip)),
               c.lessons.flatMap({ $0.steps }).filter({ $0.kind == "show" }).map(\.id) == c.items.map(\.id),
               c.lessons.flatMap({ $0.steps }).allSatisfy({ s in
-                  c.items.contains { $0.id == s.id }
+                  guard let e = c.items.first(where: { $0.id == s.id }) else { return false }
+                  if s.kind == "gap" { return s.slot.map { s.words(e).indices.contains($0) } ?? false }
+                  return true
               }) else { throw CocoaError(.fileReadCorruptFile) }
         return c
     }
@@ -193,7 +260,7 @@ struct Study: Codable, Equatable {
         let questions = c.lessons.flatMap { $0.steps }.filter { s in
             (progress[s.key(c.entry(s.id))]?.due ?? Int.max) <= today
         }
-        return questions.filter { $0.kind == "type" } + questions.filter { $0.kind != "type" }
+        return questions.filter { $0.isTyped } + questions.filter { !$0.isTyped }
     }
 
     mutating func start(_ c: Course, _ lesson: Int, _ today: Int = dayNumber()) {
@@ -202,7 +269,9 @@ struct Study: Codable, Equatable {
         for i in steps.indices {
             guard let options = steps[i].options else { continue }
             var shuffled = options.shuffled()
-            if steps[i].kind == "order" && options == shuffled, let first = options.first {
+            let e = c.entry(steps[i].id)
+            if steps[i].isBank, shuffled.prefix(steps[i].words(e).count).joined(separator: " ") == steps[i].answer(e),
+               let first = options.first {
                 shuffled = Array(options.dropFirst()) + [first]
             }
             steps[i].options = shuffled
@@ -214,7 +283,7 @@ struct Study: Codable, Equatable {
         guard let s = session.step, s.kind != "show", session.correct == nil else { return }
         let e = c.entry(s.id)
         let key = s.key(e)
-        let ok = s.kind == "type" ? normalized(answer) == normalized(e.text) : answer == s.answer(e)
+        let ok = s.matches(e, answer)
         session.correct = ok
         session.draft = answer
         guard session.first[key] == nil else { return }

@@ -1,4 +1,10 @@
 [
+  {"name":"missing pronoun","id":"SC63_GROUP_DUNE2_6","kind":"gap","input":"she","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
+  {"name":"one spare word","id":"SC112_GROUP_DUNE2_6","kind":"build","input":"ne omiith","hint":false,"stage":1,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"typed sentence boundaries","id":"SC63_GROUP_DUNE2_6","kind":"translate","input":"Sheomiith","hint":false,"stage":2,"due":100,"correct":false,"next":0,"date":101,"retry":true},
+  {"name":"case and punctuation","id":"SC63_GROUP_DUNE2_6","kind":"translate","input":" She  OMIITH! ","hint":false,"stage":2,"due":100,"correct":true,"next":3,"date":107,"retry":false},
+  {"name":"switch subject","id":"G_ne","kind":"transform","input":"ne","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
+  {"name":"prompted inflection","id":"G_shunnii","kind":"inflect","input":"shunnii","hint":true,"stage":2,"due":100,"correct":true,"next":0,"date":101,"retry":true},
   {"name":"arrange request", "id":"SC80_GROUP_DUNE2_1","kind":"order","input":"Chumanii zih ru cheshah","hint":false,"stage":1,"due":100,"correct":true,"next":2,"date":103,"retry":false},
   {"name":"word order", "id":"SC80_GROUP_DUNE2_1","kind":"order","input":"zih Chumanii ru cheshah","hint":false,"stage":1,"due":100,"correct":false,"next":0,"date":101,"retry":true},
   {"name":"perfect versus imperfect", "id":"G_shunnii","kind":"type","input":"shunii","hint":false,"stage":3,"due":100,"correct":false,"next":0,"date":101,"retry":true},

@@ -2,15 +2,15 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. Android and iPad share 50 lessons, 116 speaking prompts and 1,052 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 speaking prompts and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
 ## Speak and compare
 
-1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 61 MB. Wait for **Ready offline · 400 recordings**. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
+1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 72 MB. Wait for **Ready offline · 433 recordings**. If you have the full v0.4.2 pack, the update fetches 33 clips, about 10.4 MB. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
 2. Select a lesson, or jump straight from a lesson card with **Practise speaking**. The Dictionary also has a speaking shortcut for each expression. Your written lesson stays in place.
 3. Listen at normal speed, then at 0.75×. Try **From memory** to respond to the English cue before revealing the text. Capitals in the phonetic line mark stress.
 4. Tap **Record**. If prompted, allow microphone access, then tap Record again when ready. **Stop recording** ends the take early. The limit is 12 seconds. **Play mine** plays your own voice. **Compare both** plays the reference, pauses, then plays your take.
-5. Listen for vowel length, repeated consonants and stressed syllables. Record again, delete the take or move to the next phrase. Spoken practice is self-assessed and leaves the 346 scored reading, spelling, stress and word order skills unchanged.
+5. Listen for vowel length, repeated consonants and stressed syllables. Record again, delete the take or move to the next phrase. Spoken practice is self-assessed and leaves the 526 scheduled skills unchanged.
 
 ## Privacy and offline use
 
@@ -26,9 +26,11 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 - Lessons 11–20 cover directions, encounters, questions, reports, disagreement, disputes, names, rituals, beliefs and the future of Dune.
 - **Learn → Dialogue** opens lessons 21–38. Try **Ask for help** to practise a request aloud. Tap the words in order, use **Undo** to change the last word, then **Check order**. The app saves the sentence in progress.
 - **Learn → Grammar** opens written lessons 39–50. Tap **Compare forms** before starting. Try **Water changes form** and **At, toward and from** to see how a noun changes with its role. These lessons join the normal review schedule.
+- **Learn → Build → Sentences** opens lessons 51–62. Try **One listener or many**. Preview the examples, choose the missing word, build the sentence with one spare word and translate it from English. Each question targets one documented reading. Listen to the recording after answering.
+- **Learn → Build → Forms** opens lessons 63–74. Start with **Change the speaker** or **Give water a role**. Choose the form that fits the new context, then type it from memory. In **Dictionary → Grammar** and **Review → Grammar**, filter by word family to compare all the forms together.
 - **Dictionary → Books** lets you select any of the six original novels. Open the source notes for **Children of Dune** and look up **Ghanima**, then try **God Emperor of Dune → Kanawa**. Expand a card for its page reference. The same book picker is available in **Review** for ungraded flashcards.
-- **Dictionary** includes 663 film entries, 196 grammar forms and 193 book cards. The book cards cover 9 literary Chakobsa examples, 94 Fremen and desert terms and 90 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
-- Try **Grammar → measure** for the verb tables, or **Dialogue → coffee** to hear a production example. Each card links to its source. Use the same filters for flashcards.
+- **Dictionary** includes 765 film entries, 196 grammar forms and 193 book cards. The book cards cover 9 literary Chakobsa examples, 94 Fremen and desert terms and 90 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
+- Try **Film → Muad’Dib** to find *Mwaddib* through a related spelling, **Grammar → measure** for the verb tables, or **Dialogue → coffee** to hear a production example. Each card links to its source. Use the same filters for flashcards.
 - Try **water**, then tap **ekkeri**. The card gives the stress, its position in a recorded line and a link to the production PDF. Save it with **Bookmark** and practise with **Review → Bookmarks**. On Android select **Use bookmarks**. Search ignores punctuation and spacing. Typed exercises still check spelling.
 - **Explore** links the affirmative from lesson 3 to a longer production example. **Review** offers scheduled practice, flashcards and a bookmarks filter.
 
@@ -84,7 +86,7 @@ swiftc apple/MuadDib.swiftpm/Engine.swift tools/EngineTests.swift -o /tmp/study-
 | tools/validate.gradle | Build-time course checks and a negative test for unreviewed content |
 | tools/EngineTests.swift and app/src/test | Recall, retry, persistence and scheduling tests |
 
-The two engines use the same exercise definitions. Keep intervals and scoring tests in sync. A correct independent response advances through 1, 3, 7, 14 and 30 local calendar days. A miss or hint schedules tomorrow and one in-session retry. Early practice and retries never overwrite a scheduled result. Case and spacing are ignored for typed recall. Stress exercises are case-sensitive. The journal includes the draft answer, question order, queue, bookmarks and first-attempt outcomes. Increase an entry’s revision if its meaning changes.
+The two engines use the same exercise definitions. Keep intervals and scoring tests in sync. A correct independent response advances through 1, 3, 7, 14 and 30 local calendar days. A miss or hint schedules tomorrow and one in-session retry. Early practice and retries never overwrite a scheduled result. Original typing exercises ignore case and spacing. Build ignores case, repeated spaces and final sentence punctuation while checking word boundaries. Search variants do not change the expected answers. Stress exercises are case-sensitive. The journal includes the draft answer, question order, queue, bookmarks and first-attempt outcomes. Increase an entry’s revision if its meaning changes.
 
 ## Pilot checklist
 
@@ -94,6 +96,8 @@ The two engines use the same exercise definitions. Keep intervals and scoring te
 - Try large text, screen-reader navigation, rotation and iPad split view. Remove downloads and check that written progress remains available.
 
 ## Sources and scope
+
+The [film review](docs/language-sources.md#m53--film-review) lists the evidence for the 102 new dictionary cards. Check the [decision log](docs/film-audit.csv) for conflicts and exclusions. Film cards distinguish production material from lines confirmed in a particular cut. Screen use remains unchecked throughout this release.
 
 The first 20 expressions are sourced from David J. Peterson and Jessie Sams’ [phrase guide](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf). The other 96 spoken prompts use production dialogue, including background lines and battle cries. David J. Peterson’s grammar tables supply the 36 written prompts. See the [source notes](docs/language-sources.md) for recording IDs, page numbers and how the books relate to the course. The review flag records a source comparison by Codex. It does not imply creator endorsement, human linguistic review or a redistribution licence. No recordings or film soundtrack are packaged.
 

@@ -111,6 +111,8 @@ struct Guide: View {
     @State private var reviewCollection = "All"
     @State private var reviewVolume = 0
     @State private var track = tracks[0]
+    @State private var buildForms = false
+    @State private var reviewFamily: String?
     @State private var bookmarked = false
     @State private var flipped = false
     @State private var card = 0
@@ -184,6 +186,9 @@ struct Guide: View {
                 Text(e.text).heading()
                 Text(course.category).foregroundColor(sand)
                 Text(e.credits(course))
+                if !e.isGrammar && e.page != nil {
+                    Text("Production recording · screen use unchecked").foregroundColor(.secondary)
+                }
                 Text("\(e.id) · revision \(e.revision)")
                 Link("Open reference PDF ↗",destination: URL(string: e.source(course))!)
                 Action("Close") { source = nil }
@@ -244,8 +249,12 @@ struct Guide: View {
             Dunes()
             Text("Session complete").foregroundColor(sand)
             Text(title).heading()
-            let recalls = session.first.filter { $0.key.hasSuffix("/type") }
-            Text("\(recalls.values.filter { $0 }.count) of \(recalls.count) typed from memory on the first try.")
+            let recalls = session.first.filter { key, _ in typedKinds.contains { key.hasSuffix("/" + $0) } }
+            if recalls.isEmpty {
+                Text("\(session.first.values.filter { $0 }.count) of \(session.first.count) correct on the first try.")
+            } else {
+                Text("\(recalls.values.filter { $0 }.count) of \(recalls.count) typed from memory on the first try.")
+            }
             ForEach(course.items.filter { e in session.steps.contains { $0.id == e.id } }) { e in
                 Text(e.text + " · " + e.meaning)
             }
@@ -260,21 +269,27 @@ struct Guide: View {
 
     @ViewBuilder func exercise(_ s: Step, _ e: Entry) -> some View {
         if s.kind == "read" || s.kind == "stress" { Text(e.text).heading() }
-        Text(s.kind == "read" ? "What does this mean?" :
-             s.kind == "stress" ? "Which syllables carry the stress?" : e.cue).font(.title2)
+        if let instruction = s.instruction(e) {
+            Text(instruction).foregroundColor(sand)
+        }
+        Text(s.question(e)).font(.title2)
+        if s.kind == "gap" && session.correct == nil {
+            Text(s.gap(e)).heading().card()
+        }
         if let ok = session.correct {
             VStack(alignment: .leading,spacing: 12) {
                 Text(ok ? (session.hinted ? "Correct with a hint" : "Correct") : "Try this one again later")
                     .foregroundColor(ok ? Color.mint : sand)
                 if !ok { Text("Your answer · " + (session.draft.isEmpty ? "Skipped" : session.draft)) }
+                if s.kind == "gap" { Text("Missing word · " + s.answer(e)).foregroundColor(sand) }
                 Text(e.text).heading()
                 Text(e.isGrammar ? e.meaning : e.meaning + " · " + e.stress)
                 Text(e.usage)
                 if !e.isGrammar { Listen(voice: voice, id: e.id) }
             }.card()
-        } else if s.kind == "order" {
-            sentence(s.options ?? [])
-        } else if s.kind == "type" {
+        } else if s.isBank {
+            sentence(s.options ?? [], needed: s.words(e).count)
+        } else if s.isTyped {
             TextField("Type in Chakobsa",text: $state.session.draft)
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
             Action("Check") {
@@ -296,23 +311,39 @@ struct Guide: View {
         }
     }
 
-    @ViewBuilder func sentence(_ words: [String]) -> some View {
+    @ViewBuilder func sentence(_ words: [String], needed: Int) -> some View {
         let chosen = session.draft.split(separator: " ").map(String.init)
-        Text("Build the sentence").foregroundColor(sand)
+        if needed == words.count { Text("Build the sentence").foregroundColor(sand) }
         VStack(alignment: .leading) {
             Text(session.draft.isEmpty ? "Tap the words in order" : session.draft).font(.title3)
-            Button("Undo") { state.session.draft = chosen.dropLast().joined(separator: " ") }
-                .disabled(chosen.isEmpty).frame(minHeight: 44)
+            HStack {
+                Button("Undo") { state.session.draft = chosen.dropLast().joined(separator: " ") }
+                Button("Clear words") { state.session.draft = "" }
+                Spacer()
+                Text("\(chosen.count) / \(needed)").foregroundColor(.secondary)
+            }.disabled(chosen.isEmpty).frame(minHeight: 44)
         }.card()
-        ForEach(words.filter { !chosen.contains($0) }, id: \.self) { word in
-            Button { state.session.draft = (chosen + [word]).joined(separator: " ") } label: {
-                Text(word).frame(maxWidth: .infinity,minHeight: 42)
-            }.buttonStyle(.bordered)
+        if chosen.count < needed {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132))], spacing: 10) {
+                ForEach(words.filter { !chosen.contains($0) }, id: \.self) { word in
+                    Button { state.session.draft = (chosen + [word]).joined(separator: " ") } label: {
+                        Text(word).frame(maxWidth: .infinity,minHeight: 42)
+                    }.buttonStyle(.bordered)
+                }
+            }
         }
         Action("Check order") {
             let answer = session.draft
             state.submit(course, answer)
-        }.disabled(chosen.count != words.count)
+        }.disabled(chosen.count != needed)
+    }
+
+    private var lessonIndices: [Int] {
+        course.lessons.indices.filter { index in
+            let lesson = course.lessons[index]
+            guard (lesson.track ?? "Foundations") == track else { return false }
+            return track != "Build" || (lesson.steps.first?.kind == "transform") == buildForms
+        }
     }
 
     @ViewBuilder var learn: some View {
@@ -326,14 +357,24 @@ struct Guide: View {
         } else if track == "Dialogue" {
             Text("Practise production dialogue and rebuild sentences one word at a time.")
         }
-        ForEach(course.lessons.indices.filter { (course.lessons[$0].track ?? "Foundations") == track },id: \.self) { i in
+        if track == "Build" {
+            Picker("Practice", selection: $buildForms) {
+                Text("Sentences").tag(false)
+                Text("Forms").tag(true)
+            }.pickerStyle(.segmented)
+            Text(buildForms
+                ? "Change the form to fit the new role. Then recall the spelling without choices."
+                : "Fill the gap, build with one spare word, then translate from memory.")
+                .foregroundColor(.secondary)
+        }
+        ForEach(lessonIndices,id: \.self) { i in
             let l = course.lessons[i]
             VStack(alignment: .leading,spacing: 14) {
                 Text(String(format: "%02d · ", i+1) + (state.completed.contains(i) ? "Complete" : "Encounter")).foregroundColor(sand)
                 Text(l.title).font(.title)
                 Text(l.goal)
                 if let forms = l.table {
-                    DisclosureGroup("Compare forms") {
+                    DisclosureGroup(track == "Build" ? "Preview examples" : "Compare forms") {
                         ForEach(forms, id: \.self) { form in
                             Text(form).frame(maxWidth: .infinity,alignment: .leading).padding(.vertical,4)
                         }
@@ -358,7 +399,11 @@ struct Guide: View {
             BookPicker(books: course.books, volume: $reviewVolume)
                 .onChange(of: reviewVolume) { _ in card = 0; flipped = false }
         }
-        let deck = course.dictionary.lookup("", reviewCollection, saved: bookmarked ? state.saved : nil, book: book)
+        if reviewCollection == "Grammar" {
+            FamilyPicker(terms: course.reference, selected: $reviewFamily)
+                .onChange(of: reviewFamily) { _ in card = 0; flipped = false }
+        }
+        let deck = course.dictionary.lookup("", reviewCollection, saved: bookmarked ? state.saved : nil, book: book, family: reviewFamily)
         if deck.isEmpty { Text("Save a word in the dictionary first.") }
         else {
             let e = deck[card % deck.count]
@@ -411,7 +456,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.4.2").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.5.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -431,6 +476,26 @@ private struct CollectionPicker: View {
                 }
             }
         }
+    }
+}
+
+private struct FamilyPicker: View {
+    let terms: [Term]
+    @Binding var selected: String?
+
+    private func title(_ name: String) -> String {
+        guard name != "Pronouns", let term = terms.first(where: { $0.family == name }),
+              let gloss = term.meaning.split(separator: "·").first else { return name }
+        return name + " · " + gloss.trimmingCharacters(in: .whitespaces)
+    }
+
+    var body: some View {
+        Picker("Word family", selection: $selected) {
+            Text("All word families").tag(String?.none)
+            ForEach(terms.families, id: \.self) { name in
+                Text(title(name)).tag(Optional(name))
+            }
+        }.pickerStyle(.menu).frame(minHeight: 44)
     }
 }
 
@@ -479,6 +544,7 @@ private struct Vocabulary: View {
     @State private var search = ""
     @State private var collection = "All"
     @State private var volume = 0
+    @State private var family: String?
     @State private var onlySaved = false
     @State private var expanded: String?
     @State private var limit = 15
@@ -491,12 +557,16 @@ private struct Vocabulary: View {
 
     var body: some View {
         let book = collection == "Books" ? books.first { $0.number == volume } : nil
-        let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil, book: book)
+        let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil, book: book, family: family)
         VStack(alignment: .leading, spacing: 14) {
             Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
             TextField("English or Chakobsa", text: $search)
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled()
             CollectionPicker(selected: $collection)
+            if collection == "Grammar" {
+                FamilyPicker(terms: terms, selected: $family)
+                    .onChange(of: family) { _ in search = ""; reset() }
+            }
             if collection == "Books" {
                 BookPicker(books: books, volume: $volume)
                 if let book {
@@ -544,6 +614,18 @@ private struct Vocabulary: View {
             }.buttonStyle(.plain)
             if open {
                 if let stress = e.stress { Text(stress).foregroundColor(sand) }
+                if let evidence = e.evidence { Text(evidence).font(.subheadline).foregroundColor(sand) }
+                if let aliases = e.aliases {
+                    Text("Related spellings · " + aliases.joined(separator: " · ")).foregroundColor(.secondary)
+                }
+                if let name = e.family, name != family || collection != "Grammar" {
+                    Button("Compare forms · " + name) {
+                        family = name
+                        collection = "Grammar"
+                        search = ""
+                        onlySaved = false
+                    }
+                }
                 Text(e.note)
                 if let clip = e.clip { Listen(voice: voice, id: clip) }
                 if !e.isBook {

@@ -1,0 +1,141 @@
+source,recording,decision,reason,screen_status
+background,GROUP_ROYALTYADR_14,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,GROUP_ROYALTYADR_5,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,GROUP_ROYALTYADR_6,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_10,unmatched ID,No exact recording filename for the printed ID.,unchecked
+background,MISC_GROUP_DUNE2_13,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_15,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_23,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_24,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_26,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_3,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_30,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,MISC_GROUP_DUNE2_4,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_5,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_6,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_7,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_8,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_GROUP_DUNE2_9,recitation held,Recitation outside the spoken dialogue course.,unchecked
+background,MISC_STILGAR_DUNE2_37,phonetic conflict,The last consonants in eddemadha and its stress line differ.,unchecked
+background,SC108_GROUP_DUNE2_1,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC108_GROUP_DUNE2_2,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC112_GROUP_DUNE2_39,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC112_GROUP_DUNE2_41,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC122_SARDAUKAR_DUNE2_1,other language,The archive identifies this as Sardaukar.,unchecked
+background,SC122_SARDAUKAR_DUNE2_2,other language,The archive identifies this as Sardaukar.,unchecked
+background,SC122_SARDAUKAR_DUNE2_3,other language,The archive identifies this as Sardaukar.,unchecked
+background,SC122_SARDAUKAR_DUNE2_4,other language,The archive identifies this as Sardaukar.,unchecked
+background,SC122_SARDAUKAR_DUNE2_5,other language,The archive identifies this as Sardaukar.,unchecked
+background,SC12_STILGAR_DUNE2_5,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC131_GROUP_DUNE2_7,phonetic conflict,The repeated response gains an extra r in its second phonetic rendering.,unchecked
+background,SC14_FBELIEVER_DUNE2_22,reference,Doubled digraph follows the pronunciation guide on p. 3.,unchecked
+background,SC14_FBELIEVER_DUNE2_25,reference,Doubled digraph follows the pronunciation guide on p. 3.,unchecked
+background,SC14_STILGAR_DUNE2_15,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC18_CHANI_DUNE2_14,unlinked audio,No exact ID on the reviewed sheets. Keep separate from lookalike filenames.,unchecked
+background,SC19_GROUP_DUNE2_5,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC20_STILGAR_DUNE2_3,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC20_STILGAR_DUNE2_8,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC20_STILGAR_DUNE2_9,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC23_GROUP_DUNE2_2,phonetic conflict,The last syllable differs between the transcript and pronunciation guide.,unchecked
+background,SC23_GROUP_DUNE2_7,reference,Checked the split fi ligatures in the English cue against the original page.,unchecked
+background,SC23_STILGAR_DUNE2_11,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC23_STILGAR_DUNE2_8,reference,Doubled digraph follows the pronunciation guide on p. 3.,unchecked
+background,SC23_STILGAR_DUNE2_9,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC24_GROUP_DUNE2_10,phonetic conflict,The printed ending n conflicts with m in the phonetic line.,unchecked
+background,SC24_GROUP_DUNE2_2,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC24_GROUP_DUNE2_3,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC24_GROUP_DUNE2_4,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC24_GROUP_DUNE2_7,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC24_GROUP_DUNE2_8,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC24_GROUP_DUNE2_9,title conflict,The title tag drops the final h of lekih. The page and tag disagree.,unchecked
+background,SC29_GROUP_DUNE2_5,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC29_GROUP_DUNE2_6,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC29_GROUP_DUNE2_7,phonetic conflict,The phonetic guide belongs to a different phrase.,unchecked
+background,SC35_GROUP_DUNE2_3,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC62_GROUP_DUNE2_1,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC62_GROUP_DUNE2_11,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC62_GROUP_DUNE2_12,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC62_GROUP_DUNE2_13,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC62_GROUP_DUNE2_9,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC63_GROUP_DUNE2_8,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC63_GROUP_DUNE2_9,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC70_GROUP_DUNE2_1,reference,Joined the wrapped phonetic line and checked the complete title.,unchecked
+background,SC90_MKEEPER_DUNE2_1,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC90_MKEEPER_DUNE2_3,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC94_GROUP_DUNE2_1,existing form,The same spelling already has a card. Keep its existing example.,unchecked
+background,SC94_GROUP_DUNE2_3,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC99_FWOUNDEDFREMENT_DUNE2_7,unmatched ID,No exact recording filename for the printed ID.,unchecked
+background,SC99_FWOUNDEDFREMEN_DUNE2_7,unlinked audio,No exact ID on the reviewed sheets. Keep separate from lookalike filenames.,unchecked
+background,SC99_GROUP_DUNE2_13,reference,Restored the split fi ligature from the page. The title and pronunciation agree.,unchecked
+background,SC99_GROUP_DUNE2_14,reference,"Document, title and full phonetic line agree.",unchecked
+background,SC99_MWOUNDEDFREMENT_DUNE2_5,unmatched ID,No exact recording filename for the printed ID.,unchecked
+background,SC99_MWOUNDEDFREMENT_DUNE2_6,unmatched ID,No exact recording filename for the printed ID.,unchecked
+background,SC99_MWOUNDEDFREMEN_DUNE2_5,unlinked audio,No exact ID on the reviewed sheets. Keep separate from lookalike filenames.,unchecked
+background,SC99_MWOUNDEDFREMEN_DUNE2_6,unlinked audio,No exact ID on the reviewed sheets. Keep separate from lookalike filenames.,unchecked
+film 1,FREMEN1_DUNE_42,indexed,One word form linked to a checked spoken reference.,unchecked
+film 1,FREMEN1_DUNE_45,indexed,One word form linked to a checked spoken reference.,unchecked
+film 1,FREMEN3_DUNE_44,indexed,2 word forms linked to a checked spoken reference.,unchecked
+film 1,FREMEN_DUNE_9,held,Several overlapping combat calls. No single speaker or word alignment assigned.,unchecked
+film 1,GROUP_DUNE_19,existing form,A-gef corresponds to the Agef rallying call. Keep the existing lesson spelling.,unchecked
+film 1,GROUP_DUNE_27,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_28,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_29,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_30,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_31,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_32,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_33,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_34,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_35,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_36,special register,Voice commands on pp. 10–12. Keep this register separate from ordinary Fremen conversation.,unchecked
+film 1,GROUP_DUNE_37,name or title,Name or title in the first-film ADR block. No independent new conversational gloss.,unchecked
+film 1,GROUP_DUNE_38,name or title,Name or title in the first-film ADR block. No independent new conversational gloss.,unchecked
+film 1,GROUP_DUNE_39,name or title,Name or title in the first-film ADR block. No independent new conversational gloss.,unchecked
+film 1,GROUP_DUNE_40,name or title,Name or title in the first-film ADR block. No independent new conversational gloss.,unchecked
+film 1,GROUP_DUNE_41,name or title,Name or title in the first-film ADR block. No independent new conversational gloss.,unchecked
+film 1,SPRIEST_DUNE_8,outside scope,Sardaukar priest material. No conversational Chakobsa item.,unchecked
+film 1,SPRIEST_DUNE_8_EXP,outside scope,Sardaukar priest material. No conversational Chakobsa item.,unchecked
+film 1,SPRIEST_DUNE_8_PT1-6,outside scope,Sardaukar priest material. No conversational Chakobsa item.,unchecked
+film 1,STILGAR_DUNE_7A,indexed,10 word forms linked to a checked spoken reference.,unchecked
+film 2,ALLFEDAYKIN_DUNE2_179,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,ALLFREMEN_DUNE2_189,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,CHANI_DUNE2_112,indexed,One word form linked to a checked spoken reference.,unchecked
+film 2,DEEPVOICE_DUNE2_78,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,DEVOTEES_DUNE2_88,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,DEVOTEES_DUNE2_89,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,DEVOTEES_DUNE2_91,indexed,3 word forms linked to a checked spoken reference.,unchecked
+film 2,FELDER_DUNE2_168,indexed,One word form linked to a checked spoken reference.,unchecked
+film 2,FELDER_DUNE2_26,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,FREMENARMY_DUNE2_155A,alternate take,The line also appears under PAUL_DUNE2_154A. One example suffices.,unchecked
+film 2,FREMEN_DUNE2_186,name or title,A name with an extended cheer.,unchecked
+film 2,GROUP_DUNE2_181A,indexed,6 word forms linked to a checked spoken reference.,unchecked
+film 2,HCOMMANDER_DUNE2_4,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,HCOMMANDER_DUNE2_7,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,HCOMMANDER_DUNE2_8,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,HFIGHTER_DUNE2_188,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,JESSICA_DUNE2_1,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,JESSICA_DUNE2_111A,indexed,5 word forms linked to a checked spoken reference.,unchecked
+film 2,JESSICA_DUNE2_111B,alternate take,Interrupted reading. The complete opening is covered by option A.,unchecked
+film 2,JESSICA_DUNE2_111C,indexed,One word form linked to a checked spoken reference.,unchecked
+film 2,JESSICA_DUNE2_136,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,JESSICA_DUNE2_59A,existing forms,A title and an address. The verb and path word are already covered.,unchecked
+film 2,JESSICA_DUNE2_92,existing forms,The title and the worm name occur in a question with familiar words.,unchecked
+film 2,MKEEPER_DUNE2_129,existing forms,Unfinished conditional using three previously indexed forms.,unchecked
+film 2,OWATERMASTER_DUNE2_43A,existing forms,Both conditional clauses use forms already indexed.,unchecked
+film 2,PAUL_DUNE2_146B,size limit,The spoken reference exceeds the app limit of 1 MiB per clip.,unchecked
+film 2,PAUL_DUNE2_154A,indexed,3 word forms linked to a checked spoken reference.,unchecked
+film 2,SHISHAKLI_DUNE2_101,indexed,One word form linked to a checked spoken reference.,unchecked
+film 2,SHISHAKLI_DUNE2_205,indexed,4 word forms linked to a checked spoken reference.,unchecked
+film 2,SHISHAKLI_DUNE2_55,indexed,One word form linked to a checked spoken reference.,unchecked
+film 2,SNIPER_DUNE2_5,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,SNIPER_DUNE2_6,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,SOLDIER_DUNE2_10,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,SOLDIER_DUNE2_9,no spoken text,Video direction or no transcription in the master document.,unchecked
+film 2,STILGAR_DUNE2_138,indexed,5 word forms linked to a checked spoken reference.,unchecked
+film 2,STILGAR_DUNE2_164,existing form,Qithlasha has different syllable grouping. Keep the hyphenated lesson form and list the variant.,unchecked
+film 2,STILGAR_DUNE2_18,held,The scene cue indicates a completed act. The literal gloss gives a location.,unchecked
+film 2,STILGAR_DUNE2_201,outside scope,Extended exclamation. No stable new gloss.,unchecked
+film 2,STILGAR_DUNE2_50,existing form,The title is covered. No exact audio filename was found.,unchecked
+film 2,STILGAR_DUNE2_53,held,Opening consonants disagree between the written and stress lines.,unchecked
+film 2,STILGAR_DUNE2_85,existing form,An existing entry covers the same expression or title.,unchecked
+film 2,WATERMASTER_DUNE2_34B,indexed,9 word forms linked to a checked spoken reference.,unchecked
+film 2,YOUNGNUN_DUNE2_87,indexed,One word form linked to a checked spoken reference.,unchecked

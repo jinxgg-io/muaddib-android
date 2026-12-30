@@ -21,7 +21,7 @@ Each speaking prompt has a stable recording ID. Lessons 1–6 use [Common Chakob
 
 The two [Dune](https://dedalvs.com/work/dune/audio/) and [Part Two](https://dedalvs.com/work/dune-part-two/audio/) audio indexes contain multiple languages. A matching filename alone cannot identify the language. The course keeps the documented forms separate by source. Contexts and English prompts are teaching examples. Terminal punctuation is optional in typed answers. Doubling a vowel or consonant can change the answer.
 
-Download audio fetches 20 phrase sheet recordings and 140 production recordings on request. The dictionaries reuse the same files for words in a shared line. The catalogue in course.json contains their digests, with no voice files in the repository. Review any changed recording against its document before replacing a digest. A missing download can be retried without losing saved clips.
+Download audio fetches 20 phrase sheet recordings, 157 master dialogue recordings and 256 background or battle cry recordings on request. The dictionaries reuse the same files for words in a shared line. The catalogue in course.json contains their digests, with no voice files in the repository. Review any changed recording against its document before replacing a digest. A missing download can be retried without losing saved clips.
 
 The dialogue example uses a production reference recording. A final movie performance may differ. [Some Dune Vocab](https://dedalvs.com/work/dune-part-two/misc/some_vocab.pdf) supplies the three ungraded desert terms. The [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) and [grammar tables](https://dedalvs.com/work/dune-part-two/misc/chakobsa_tables.pdf) help check sounds and word forms.
 
@@ -29,19 +29,19 @@ The dialogue example uses a production reference recording. A final movie perfor
 
 The [book review guide](book-review.md) records six complete EPUB text searches, 25 explicit mentions across 23 passages and the limits of the method. Select a volume to see its ISBN and page notes. The 193 reading cards retain all 93 earlier bookmark IDs. A text match identifies a spelling in a volume. The primary source on each card supplies the teaching context.
 
-## M5 dialogue and grammar
+## Current dialogue and grammar coverage
 
 The [shared course](../apple/MuadDib.swiftpm/Resources/course.json) keeps the first 20 lessons in their original order. Lessons 21–38 introduce 54 lines. Forty of these have a word order exercise. A recording documents a production reading. It does not establish that the line survived editing or that an actor delivered it this way.
 
 | Collection | Entries | Contents |
 | --- | ---: | --- |
-| Film | 663 | 116 speaking prompts, 342 word forms, 186 additional recordings and 19 written examples |
+| Film | 765 | 116 speaking prompts, 428 word forms, 202 background and battle cry cards, 2 further recorded phrases and 17 written examples |
 | Grammar | 196 | 7 independent pronouns, 94 distinct noun spellings and 95 verb spellings |
 | Literary | 9 | Terms, names and fragments linked to explicit language attributions |
 | Fremen | 94 | Fremen expressions, names, customs and desert terminology |
 | Novel | 90 | Other terms explained in context without a Chakobsa attribution |
 
-The 1,052 entries have 1,029 distinct case-insensitive strings. Across Film and Grammar there are 575 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 186 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
+The 1,154 entries have 1,131 distinct case-insensitive strings. Across Film and Grammar there are 661 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 202 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
 
 ### What the dialogue index covers
 
@@ -49,9 +49,34 @@ The [dialogue index](dialogue-index.csv) records a row per recording ID. Append 
 
 - The latest revisions of 30 [Part Two background dialogue sheets](https://dedalvs.com/work/dune-part-two/walla/) cite 287 distinct IDs. Of those, 283 match the [audio listing](https://dedalvs.com/work/dune-part-two/walla/audio/) exactly. Three scene 99 filenames differ by a letter, and one miscellaneous line lacks a matching file. No guesses were made to pair them. The nine audio-only IDs include the three possible counterparts, one other scene line and five Sardaukar files.
 - The [first film’s Fremen battle cries](https://dedalvs.com/work/dune/misc/battlecries.pdf) add 17 IDs. Their [recordings](https://dedalvs.com/work/dune/audio/) use a separate directory.
-- Of the 300 exact matches, 54 enter lessons and 186 enter the dictionary as references. Another 31 repeat spellings, 20 need review, seven recitations were set aside and two have conflicting pronunciation guides. See the entries for scene 23 line 2 and scene 29 line 7. A held item has no score or download.
+- Of the 300 exact matches, 54 enter lessons and 202 enter the dictionary as references. Another 31 repeat spellings, seven recitations remain outside the course, five show phonetic conflicts and one has a conflicting recording title. See the entries for scene 23 line 2 and scene 29 line 7. A held item has no score or download.
 - For each selected clip, the review compared the recording ID, file title, written line, pronunciation guide and English cue. Two missing letter pairs in the extracted text were resolved against both the title and phonetic guide. Decoding the file metadata and pinning the bytes check file identity. A native speaker or independent linguist has yet to review the course.
-- The written examples come from [Dune production notes](https://dedalvs.com/work/dune/misc/) and [Part Two production notes](https://dedalvs.com/work/dune-part-two/misc/), including the Fremen background sheet, inscriptions and translation requests. Follow each card to the individual PDF. The course leaves these examples silent.
+- The written examples come from [Dune production notes](https://dedalvs.com/work/dune/misc/) and [Part Two production notes](https://dedalvs.com/work/dune-part-two/misc/), including the Fremen background sheet, inscriptions and translation requests. Follow each card to the individual PDF. Two of the 19 examples now have matching master recordings. The remaining 17 are silent.
+
+## M5.3 · Film review
+
+The [audit](film-audit.csv) records a decision for each of the 127 previously unused references with matching index entries, plus 13 background IDs that lacked a partner. Join on recording ID to find the page in the [film index](film-index.csv) or [dialogue index](dialogue-index.csv). A reference counts once even when several words share it.
+
+| Source | Previously unused | Newly linked | Remaining outside the pack |
+| --- | ---: | ---: | ---: |
+| Dune master dialogue | 24 | 4 | 20 |
+| Part Two master dialogue | 43 | 13 | 30 |
+| Background and battle cries with exact ID pairs | 60 | 16 | 44 |
+| Total | 127 | 33 | 94 |
+
+The 17 master recordings support 86 additional contextual word forms. Two of those recordings also supply audio for previously written phrases. The 16 background recordings add 16 whole-line cards. Newly added recordings passed an audio decode check. The audit groups repeated forms, special Voice commands, alternate takes and uncertain matches separately. A conflicting title or a similar filename needs further evidence before a clip can enter the course.
+
+For doubled consonants written with two letters, the [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) repeats only the first letter in ordinary spelling. The pronunciation line may write out both sounds. Other consonant mismatches remain on hold. Related spellings help with search. For example, **Qithlasha** finds **Qithlas-ha**, with the lesson spelling retained for grading.
+
+The [creator archive](https://dedalvs.com/work/) was checked on 30 December 2026. We found production guides for the first two films. We could not verify an equivalent public dialogue guide for *Dune: Part Three* or *Dune: Prophecy*. Both remain outside the scored course. The screen status for each row in this audit is unchecked.
+
+## M6 · Build
+
+**Sentences** uses 36 previously sourced examples. Each has a missing-word question, a word bank with one spare tile and an English prompt for written recall. The first lesson contrasts the addressee in two similar lines. Later lessons cover negation, questions, directions, requests and commands. The source button on feedback opens the specific example. These drills test reproduction of one documented answer. Other translations may exist.
+
+**Forms** uses 36 targets from the grammar tables. Each exercise gives a starting form and asks for a change in person, role, number, aspect or voice. The next round asks for the target without choices. In Grammar, choose a family to see related forms for one of the eight nouns or two verbs, or to practise the independent pronouns as a group. The displayed family names use a reference form from the table.
+
+The five exercise types each add 36 scheduled skills. Their keys include the exercise type, so the 346 earlier scores stay independent. The dictionary, sentence builder and form questions work offline. For offline playback after a sentence answer, save the pack in Speak.
 
 ### Using the grammar tables
 
