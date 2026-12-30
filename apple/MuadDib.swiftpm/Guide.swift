@@ -111,6 +111,7 @@ struct Guide: View {
     @State private var source: Entry?
     @State private var explore = false
     @State private var talk = false
+    @State private var showStats = false
     @State private var reviewCollection = "All"
     @State private var reviewVolume = 0
     @State private var track = tracks[0]
@@ -201,7 +202,14 @@ struct Guide: View {
         }
         .sheet(isPresented: $explore) { article }
         .sheet(isPresented: $talk) {
-            Conversations(course: course, study: $state, voice: voice, today: day)
+            Conversations(course: course, study: $state, voice: voice, today: day, showStats: $showStats) { id,asWord in
+                talk = false
+                if asWord || id.hasPrefix("ref_") {
+                    speakRequest = UUID()
+                    wordID = id
+                    tab = 4
+                } else { speak(course.entry(id)) }
+            }
         }
         .onChange(of: talk) { _ in voice.leave() }
         .alert("Switch sessions?", isPresented: Binding(get: { pending != nil },
@@ -358,7 +366,7 @@ struct Guide: View {
     @ViewBuilder var learn: some View {
         Dunes()
         Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
-        Button("Conversations") { talk = true }.buttonStyle(.bordered)
+        Button("Conversations") { showStats = false; talk = true }.buttonStyle(.bordered)
         Picker("Track", selection: $track) {
             ForEach(tracks, id: \.self) { name in Text(name).tag(name) }
         }.pickerStyle(.segmented)
@@ -400,7 +408,7 @@ struct Guide: View {
         Text("\(due) skills due · " + nextDate)
         if session.lesson == -1 && session.step != nil { Action("Resume review") { tab = 0 } }
         else if due > 0 { Action("Start review") { open(-1) } }
-        Button("Vocabulary mastery") { talk = true }.buttonStyle(.bordered)
+        Button("Vocabulary mastery") { showStats = true; talk = true }.buttonStyle(.bordered)
         Text("Flashcards").font(.title2)
         Toggle("Bookmarks only",isOn: $bookmarked).onChange(of: bookmarked) { _ in card = 0; flipped = false }
         CollectionPicker(selected: $reviewCollection)
@@ -473,7 +481,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.7.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.7.1").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -694,72 +702,108 @@ private struct Conversations: View {
     @Binding var study: Study
     @ObservedObject var voice: Pronunciation
     let today: Int
+    @Binding var showStats: Bool
+    let practise: (String,Bool) -> Void
+    @State private var unfinished = false
     @Environment(\.dismiss) private var dismiss
+    private var pending: Bool { study.history.active?.finished == false }
 
     var body: some View {
         let run = study.history.active
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Button(run == nil || run?.finished == true ? "Close" : "Save and close") { dismiss() }
-                    .frame(minHeight: 44)
-                if let run { play(run) } else { menu }
+                HStack {
+                    Button(pending ? "Save and close" : "Close") { dismiss() }
+                    Spacer()
+                    Button(!showStats ? "Progress" : (pending ? "Resume practice" : "Scenes")) {
+                        if showStats && run?.finished == true { study.dialogue(nil) }
+                        showStats.toggle()
+                    }
+                }.frame(minHeight: 44)
+                if showStats { progress }
+                else if let run { play(run) }
+                else { menu }
             }.padding(22).frame(maxWidth: 660)
         }
-        .id("\(run?.turns.count ?? 0)/\(run?.index ?? 0)")
+        .id("\(showStats)/\(run?.turns.count ?? 0)/\(run?.index ?? 0)")
         .frame(maxWidth: .infinity).background(night.ignoresSafeArea()).tint(sand)
     }
 
     private var menu: some View {
-        let vocab = study.vocabulary(course,today)
         let h = study.history
         let total = course.conversations.reduce(0) { $0 + $1.routes.count }
+        let scenes = course.conversations.filter { scene in
+            !unfinished || scene.routes.indices.contains { !h.endings.contains("\(scene.id)/\($0)") }
+        }
         return VStack(alignment: .leading, spacing: 16) {
             Text("Conversations").heading()
-            mastery(vocab)
-            wordStats(study.vocabulary(course,today,words: true))
             Text("\(h.endings.count) / \(total) endings").foregroundColor(sand)
-            Text("Choose a direction after your first reply. These practice scenes combine recorded lines in new situations.")
+            Text("Choose a direction after the first reply. These scenes combine recorded lines in new situations.")
                 .foregroundColor(.secondary)
-            ForEach(course.conversations) { s in
-                let count = s.routes.indices.filter { h.endings.contains("\(s.id)/\($0)") }.count
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(s.title).heading()
-                    Text(s.setting)
-                    Button("Play · \(s.title) · \(count)/\(s.routes.count)") { study.dialogue(s.start()) }
-                        .buttonStyle(.bordered)
-                }.card()
-            }
+            Toggle("Unfinished scenes",isOn: $unfinished)
+            if scenes.isEmpty { Text("You found every ending. Show all scenes to improve a result.") }
+            ForEach(scenes) { s in sceneCard(s) }
         }
     }
 
-    private func wordStats(_ words: [Recall]) -> some View {
-        let known = words.filter { ($0.level ?? 0) >= 3 }.count
-        let weak = words.filter { $0.level == 0 }.count
-        let fresh = words.filter { $0.level == nil }.count
+    private func sceneCard(_ s: Conversation) -> some View {
+        let h = study.history
+        let count = s.routes.indices.filter { h.endings.contains("\(s.id)/\($0)") }.count
         return VStack(alignment: .leading, spacing: 12) {
-            Text("\(known) / \(words.count) words").heading()
-            ProgressView(value: Double(known), total: Double(words.count))
-            Text("\(weak) need practice · \(fresh) new")
-            Text("Single-word prompts share a streak with their word card.").foregroundColor(.secondary)
-            Action("Practise five words") { study.dialogue(words.revision(course,words: true)) }
+            Text(s.title).heading()
+            Text(s.setting)
+            ForEach(s.routes.indices,id: \.self) { i in
+                let path = "\(s.id)/\(i)"
+                if h.endings.contains(path) {
+                    let best = h.totals.best[path].map { " · best \($0)/3 unaided" } ?? ""
+                    Text("✓ \(s.routes[i].intent)\(best)").foregroundColor(sand)
+                }
+            }
+            Button("Play · \(s.title) · \(count)/\(s.routes.count)") { study.dialogue(s.start()) }
+                .buttonStyle(.bordered)
         }.card()
     }
 
-    private func mastery(_ vocab: [Recall]) -> some View {
-        let mastered = vocab.filter { ($0.level ?? 0) >= 3 }.count
-        let weak = vocab.filter { $0.level == 0 }.count
-        let fresh = vocab.filter { $0.level == nil }.count
-        let learning = vocab.count - mastered - weak - fresh
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Vocabulary mastery").foregroundColor(sand)
-            Text("\(mastered) / \(vocab.count) prompts").heading()
-            ProgressView(value: Double(mastered), total: Double(vocab.count))
-            Text("\(learning) learning · \(weak) need practice · \(fresh) new")
-            Text("Mastery starts at your typing stage. Three unaided answers in a row earn mastery. A hint or miss resets the streak.")
+    private var progress: some View {
+        let stats = study.history.totals
+        let perfect = stats.best.values.filter { $0 == 3 }.count
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Progress").heading()
+            Text("First attempts · since v0.7.1").foregroundColor(sand)
+            Text("\(stats.unaided) of \(stats.answered) unaided · \(stats.answered-stats.unaided) with help")
+            Text("\(perfect) endings completed without help. Retries keep your first result.").foregroundColor(.secondary)
+            if pending { Button("Resume before starting a new round") { showStats = false } }
+            recallPanel(study.vocabulary(course,today), words: false)
+            recallPanel(study.vocabulary(course,today,words: true), words: true)
+            Text("Your existing typing stage sets the starting level. Three unaided answers in a row earn mastery. A hint or miss resets the streak.")
                 .foregroundColor(.secondary)
-            if vocab.contains(where: { $0.level != nil || $0.saved }) {
-                Action("Personal revision") { study.dialogue(vocab.revision(course)) }
-                Text("Up to five phrases, starting with misses and due typing. Scheduled dates stay the same.")
+        }
+    }
+
+    private func recallPanel(_ deck: [Recall], words: Bool) -> some View {
+        let mastered = deck.filter { ($0.level ?? 0) >= 3 }.count
+        let weak = deck.filter { $0.level == 0 }
+        let fresh = deck.filter { $0.level == nil }.count
+        let learning = deck.count - mastered - weak.count - fresh
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(words ? "Words" : "Spoken prompts").foregroundColor(sand)
+            Text("\(mastered) / \(deck.count) mastered").heading()
+            ProgressView(value: Double(mastered), total: Double(deck.count))
+            Text("\(learning) learning · \(weak.count) need practice · \(fresh) new")
+            if !weak.isEmpty {
+                DisclosureGroup("Show what needs practice") {
+                    ForEach(weak,id: \.entry.id) { item in
+                        Text("\(item.entry.text)  ·  \(item.entry.meaning)")
+                    }
+                }
+            }
+            if words || deck.contains(where: { $0.level != nil || $0.saved }) {
+                Action(words ? "Practise five words" : "Personal revision") {
+                    study.dialogue(deck.revision(course,words: words))
+                    showStats = false
+                }.disabled(pending)
+                Text(words ? "Single-word prompts share a streak with their word card." :
+                    "Up to five phrases. Missed and due items come first. A recent success makes room for others.")
                     .foregroundColor(.secondary)
             } else {
                 Text("Try a scene or bookmark a lesson phrase to start personal revision.").foregroundColor(.secondary)
@@ -770,7 +814,11 @@ private struct Conversations: View {
     @ViewBuilder private func play(_ run: DialogueRun) -> some View {
         let scene = course.conversations.first { $0.id == run.scene }
         let route = scene?.routes.enumerated().first { $0.offset == run.branch }?.element
-        Text(scene?.title ?? (run.words ? "Word practice" : "Personal revision")).heading()
+        let title = run.isRetry ? "Retry practice" : (run.words ? "Word practice" : "Personal revision")
+        Text(scene?.title ?? title).heading()
+        if run.isRetry {
+            Text("Extra practice · Your original score and streak stay the same.").foregroundColor(.secondary)
+        }
         if run.choosing, let scene {
             Text("Choose your next move").foregroundColor(sand)
             ForEach(scene.routes.indices, id: \.self) { i in
@@ -785,9 +833,15 @@ private struct Conversations: View {
                 Text("\(run.independent) / \(run.turns.count) unaided").heading()
                 ForEach(run.turns.indices, id: \.self) { i in
                     let e = course.prompt(run.turns[i].answer)
+                    Divider()
+                    Text(run.result(i) ?? "Earlier version").foregroundColor(sand)
                     Text("\(e.text)  ·  \(e.meaning)")
+                    Button("Practise aloud · \(e.text)") { practise(e.id,run.words) }
                 }
             }.card()
+            if let retry = run.retryMissed() {
+                Action("Retry missed replies · \(retry.turns.count)") { study.dialogue(retry) }
+            }
             if let scene { Action("Replay scene") { study.dialogue(scene.start()) } }
         } else if let turn = run.turn {
             let total = scene.map { 1 + $0.routes[0].steps.count } ?? run.turns.count
@@ -821,6 +875,7 @@ private struct Conversations: View {
                 Text(e.stress).foregroundColor(sand)
                 Listen(voice: voice, id: course.recording(e.id), sample: course.practice[e.id])
             }.card()
+            Button("Practise aloud") { practise(e.id,run.words) }
             Action(run.index+1 == total ? "Finish" : "Next turn") { study.nextReply() }
         } else if level >= 2 && !run.assisted {
             TextField("Reply in Chakobsa", text: Binding(get: { study.journey?.active?.draft ?? "" },

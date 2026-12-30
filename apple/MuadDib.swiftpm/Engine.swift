@@ -190,6 +190,7 @@ struct Course: Codable {
     let reference: [Term]
     let practice: [String:Practice]
     let listening: [[String]]
+    let vowelFocus: [VowelFocus]
     let conversations: [Conversation]
     let expanded: [ExpandedSource]
     var words: [Term] {
@@ -216,6 +217,8 @@ struct Course: Codable {
               Set(c.listening.joined()) == Set(c.spoken.map(\.id)),
               Set(c.spoken.map(\.id)).isSubset(of: c.practice.keys),
               Set(soundExamples.values).isSubset(of: c.practice.keys),
+              Set(c.vowelFocus.map(\.vowel)) == Set(soundExamples.keys),
+              Set(c.vowelFocus.map(\.id)).isSubset(of: Set(c.words.map(\.id))),
               c.practice.values.allSatisfy({ p in
                   p.durationMs > 0 && p.startMs >= 0 && p.endMs <= 90000 &&
                   p.endMs - p.startMs >= p.durationMs && !p.levels.isEmpty
@@ -381,10 +384,16 @@ struct ListeningRound {
     }
 }
 
+struct VowelFocus: Codable, Identifiable {
+    let id, vowel: String
+    let holdMs: Int?
+}
+
 struct SoundReport {
     let durationMs: Int
     let levels: [Int]
     let vowel, warning: String?
+    var holdMs: Int?
     func advice(_ expected: Int, sound: String?) -> String {
         if let warning { return warning }
         if let sound {
@@ -409,9 +418,9 @@ enum VoiceLab {
         (0...10).map { j in sin(Double.pi*Double(f*j)/200.0) }
     }
 
-    static func analyse(_ raw: [Float], rate: Int, listenForVowel: Bool) -> SoundReport {
+    static func analyse(_ raw: [Float], rate: Int, listenForVowel: Bool, focusWord: Bool = false) -> SoundReport {
         let quiet = SoundReport(durationMs: 0, levels: [], vowel: nil, warning: "Too little clear audio. Move closer and try again.")
-        guard rate >= 8000, raw.count >= rate/8, raw.count <= 14*rate else { return quiet }
+        guard (8000...96000).contains(rate), raw.count >= rate/8, raw.count <= 14*rate, raw.allSatisfy(\.isFinite) else { return quiet }
         var samples = [Double](repeating: 0, count: raw.count*8000/rate)
         for i in samples.indices {
             let start = i*rate/8000, end = (i+1)*rate/8000
@@ -445,21 +454,33 @@ enum VoiceLab {
         } else if !listenForVowel && rms.sorted()[rms.count/5] > peak*0.45 {
             warning = "Leave a short silence before and after the take in a quieter room."
         }
-        let vowel = listenForVowel && warning == nil ? recognise(samples,rms,lo,hi,peak) : nil
-        return SoundReport(durationMs: (hi-lo)*10, levels: levels, vowel: vowel, warning: warning)
+        let check = listenForVowel || (focusWord && hi-lo <= 200)
+        let match = check && warning == nil ? recognise(samples,rms,lo,hi,peak) : nil
+        return SoundReport(durationMs: (hi-lo)*10, levels: levels, vowel: match?.0, warning: warning, holdMs: match?.1)
     }
 
-    private static func recognise(_ samples: [Double], _ rms: [Double], _ lo: Int, _ hi: Int, _ peak: Double) -> String? {
+    private static func recognise(_ samples: [Double], _ rms: [Double], _ lo: Int, _ hi: Int, _ peak: Double) -> (String, Int?)? {
         var votes = [Int](repeating: 0, count: 5)
-        var frames = 0
+        var marks = [Int]()
         for i in stride(from: lo, through: min(hi-4,lo+196), by: 2) {
-            if rms[i+1] < peak*0.22 { continue }
-            frames += 1
-            if let vote = classify(Array(samples[i*80..<(i*80+320)])) { votes[vote] += 1 }
+            let vote = rms[i+1] < peak*0.22 ? -2 : (classify(Array(samples[i*80..<(i*80+320)])) ?? -1)
+            marks.append(vote)
+            if vote >= 0 { votes[vote] += 1 }
         }
+        let frames = marks.filter { $0 != -2 }.count
         guard let best = votes.indices.max(by: { votes[$0] < votes[$1] }),
               votes[best] >= 6, Double(votes[best]) >= 0.6*Double(frames) else { return nil }
-        return ["a","e","i","o","u"][best]
+        // Bridge up to two uncertain frames without crossing silence or another vowel.
+        var start = -1, last = -1, longest = 0, count = 0
+        for (index, mark) in marks.enumerated() {
+            if mark == best {
+                if start < 0 || index-last > 3 { start = index; count = 0 }
+                last = index
+                count += 1
+                if count >= 5 { longest = max(longest,(index-start)*20+40) }
+            } else if mark != -1 { start = -1 }
+        }
+        return (["a","e","i","o","u"][best],longest > 0 ? longest : nil)
     }
 
     private static func correlation(_ data: [Double], _ lag: Int) -> Double {
@@ -559,9 +580,27 @@ struct DialogueRun: Codable, Equatable {
     var feedback: String?
     var correct = false
     var independent = 0
+    var outcomes: [String:String]?
+    var retry: Bool?
+    var isRetry: Bool { retry == true }
     var turn: Exchange? { turns.indices.contains(index) ? turns[index] : nil }
     var choosing: Bool { turn == nil && scene != nil && branch == nil }
     var finished: Bool { turn == nil && !choosing }
+
+    func result(_ n: Int) -> String? { outcomes?[String(n)] }
+
+    func retryMissed() -> DialogueRun? {
+        guard finished else { return nil }
+        var seen = Set<String>()
+        var missed = [Exchange]()
+        for (i,step) in turns.enumerated() {
+            if let outcome = result(i), ["Missed","Hint"].contains(outcome), seen.insert(step.answer).inserted {
+                missed.append(step.shuffled())
+            }
+        }
+        guard !missed.isEmpty else { return nil }
+        return DialogueRun(scene: nil,turns: missed,words: words,retry: true)
+    }
 
     func choose(_ c: Course, _ n: Int) -> DialogueRun {
         guard choosing, let s = c.conversations.first(where: { $0.id == scene }),
@@ -576,7 +615,16 @@ struct DialogueRun: Codable, Equatable {
 private extension Entry {
     var recallKey: String { id.hasPrefix("ref_") ? "\(id)/\(text)" : "\(id)/\(revision)" }
 }
+struct PracticeStats: Codable, Equatable {
+    var answered = 0
+    var unaided = 0
+    var best = [String:Int]()
+    var recent = [String]()
+}
+
 struct Journey: Codable, Equatable {
+    var stats: PracticeStats?
+    var totals: PracticeStats { stats ?? PracticeStats() }
     var streaks = [String:Int]()
     var endings = Set<String>()
     var active: DialogueRun?
@@ -585,16 +633,17 @@ struct Journey: Codable, Equatable {
 struct Recall {
     let entry: Entry
     let level: Int?
-    let due, saved: Bool
+    let due, saved, recent: Bool
     var priority: Int {
         if level == 0 { return 0 }
+        if recent { return 7 }
         if due { return 1 }
         if saved && level == nil { return 2 }
         if let level, level < 3 { return 3 }
         if saved { return 4 }
         return level == nil ? 5 : 6
     }
-    var reason: String { ["Needs practice","Review due","Bookmarked","Learning","Bookmarked","New","Mastered"][priority] }
+    var reason: String { ["Needs practice","Review due","Bookmarked","Learning","Bookmarked","New","Mastered","Recent"][priority] }
 }
 
 extension Array where Element == Recall {
@@ -638,7 +687,8 @@ extension Study {
         let deck = words ? c.words.map { c.prompt($0.id) } : c.spoken
         return deck.map { e in
             let typed = progress["\(e.recallKey)/type"]
-            return Recall(entry: e, level: recall(e), due: (typed?.due ?? Int.max) <= today, saved: saved.contains(e.id))
+            return Recall(entry: e, level: recall(e), due: (typed?.due ?? Int.max) <= today,
+                          saved: saved.contains(e.id), recent: history.totals.recent.contains(e.recallKey))
         }
     }
 
@@ -656,7 +706,22 @@ extension Study {
         let e = c.prompt(turn.answer)
         let correct = value.map { Step(id: e.id, kind: "translate").matches(e,$0) } ?? false
         let first = correct && !r.assisted
-        h.streaks[e.recallKey] = first ? min(3,(recall(e) ?? 0) + 1) : 0
+        // Old assisted turns have no individual outcome. Keep them out of the new counters.
+        if !r.assisted {
+            var marks = r.outcomes ?? [:]
+            marks[String(r.index)] = first ? "Unaided" : (value == nil ? "Hint" : "Missed")
+            r.outcomes = marks
+            if !r.isRetry {
+                h.streaks[e.recallKey] = first ? min(3,(recall(e) ?? 0) + 1) : 0
+                var stats = h.totals
+                stats.answered += 1
+                if first { stats.unaided += 1 }
+                stats.recent.removeAll { $0 == e.recallKey }
+                stats.recent.append(e.recallKey)
+                stats.recent = Array(stats.recent.suffix(5))
+                h.stats = stats
+            }
+        }
         if correct { r.feedback = nil }
         else if value == nil { r.feedback = "Use the choices below." }
         else if let id = turn.options.first(where: { c.prompt($0).text == value }) {
@@ -680,7 +745,11 @@ extension Study {
         r.correct = false
         r.draft = ""
         if r.finished, let scene = r.scene, let branch = r.branch {
-            h.endings.insert("\(scene)/\(branch)")
+            let path = "\(scene)/\(branch)"
+            h.endings.insert(path)
+            var stats = h.totals
+            stats.best[path] = max(stats.best[path] ?? 0,r.independent)
+            h.stats = stats
         }
         h.active = r
         journey = h
@@ -695,5 +764,59 @@ private extension Conversation {
             ids.contains(t.partner ?? "") && t.options.contains(t.answer) &&
                 Set(t.options).count == 3 && Set(t.options).isSubset(of: ids)
         }
+    }
+}
+
+extension SoundReport {
+    // Relative positions only. Each recording has its own gain and time scale.
+    private func centre(_ bars: [Int]) -> Double {
+        var energy = 0.0, moment = 0.0
+        for (i,v) in bars.enumerated() {
+            let square = Double(v*v)
+            energy += square
+            moment += (Double(i)+0.5)*square
+        }
+        return moment/(Double(bars.count)*energy)
+    }
+
+    private func valleyMs(_ bars: [Int], _ duration: Int) -> Int {
+        var width = 0, best = 0
+        for v in bars.dropFirst().dropLast() {
+            width = v <= 14 ? width+1 : 0
+            best = max(best,width)
+        }
+        return best*duration/bars.count
+    }
+
+    func rhythm(_ sample: Practice) -> String? {
+        guard warning == nil, min(durationMs,sample.durationMs) >= 400,
+              levels.count >= 8, sample.levels.count >= 8,
+              levels.contains(where: { $0 > 0 }), sample.levels.contains(where: { $0 > 0 }) else { return nil }
+        let pause = valleyMs(levels,durationMs) - valleyMs(sample.levels,sample.durationMs)
+        let shift = centre(levels) - centre(sample.levels)
+        if pause >= 180 { return "Your take has a longer quiet stretch. Listen for where the example joins sounds." }
+        if pause <= -180 { return "The example has a longer quiet stretch. Listen for where it breaks." }
+        if shift < -0.10 { return "Your louder sounds came earlier. Listen to the second half at slow speed." }
+        if shift > 0.10 { return "Your louder sounds came later. Listen to the opening at slow speed." }
+        return "The louder sounds fall at a similar point. Listen for differences in individual sounds."
+    }
+
+    func vowelAdvice(_ target: VowelFocus) -> String? {
+        guard warning == nil else { return nil }
+        let expected = target.vowel
+        guard let vowel, let holdMs, durationMs <= 2000 else {
+            return "No stable vowel estimate. Say the word once with a little silence on each side."
+        }
+        if vowel != expected {
+            return "Closest sound · \(vowel). Listen for \(expected). " + (soundTips[expected] ?? "")
+        }
+        guard let example = target.holdMs else {
+            return "Closest sound · \(vowel). Listen for it in both syllables."
+        }
+        let cue: String
+        if Double(holdMs) < 0.72*Double(example) { cue = "Try holding \(expected) a little longer." }
+        else if Double(holdMs) > 1.38*Double(example) { cue = "Try a shorter \(expected)." }
+        else { cue = "Similar hold. Compare both by ear." }
+        return "Closest sound · \(vowel). Steady portion ≈ \(holdMs) ms · example ≈ \(example) ms. \(cue)"
     }
 }

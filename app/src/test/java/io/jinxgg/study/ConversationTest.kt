@@ -80,6 +80,60 @@ class ConversationTest {
         assertTrue(state.progress.isEmpty())
     }
 
+    @Test fun missedAndHintedTurnsRetryWithoutChangingScores() {
+        var s = Study().start(c,0,1).dialogue(gate.start())
+        val lesson = s.run
+        s = s.reply(c,"wrong").reply(c,null).reply(c,e.text).nextReply()
+        s = restore(s.dialogue(s.journey.active!!.choose(c,0)))
+        val route = gate.routes.first().steps
+        s = s.reply(c,null).reply(c,c.prompt(route[0].answer).text).nextReply()
+        s = restore(s.reply(c,c.prompt(route[1].answer).text)).nextReply()
+        val r = s.journey.active!!
+        assertEquals(listOf("Missed","Hint","Unaided"),r.turns.indices.map { r.result(it) })
+        assertEquals(1,s.journey.stats.unaided)
+        assertEquals(3,s.journey.stats.answered)
+        assertEquals(1,s.journey.stats.best["gate/0"])
+        val retry = r.retryMissed()!!
+        assertEquals(listOf(e.id,route[0].answer),retry.turns.map { it.answer })
+        val before = s.journey.copy(active = null)
+        s = restore(s.dialogue(retry))
+        for (turn in retry.turns) s = s.reply(c,c.prompt(turn.answer).text).nextReply()
+        assertTrue(s.journey.active!!.finished)
+        assertNull(s.journey.active!!.retryMissed())
+        assertEquals(before,s.journey.copy(active = null))
+        assertEquals(lesson,s.run)
+        assertTrue(s.progress.isEmpty())
+        // Replaying the route can improve the personal best. A worse replay cannot erase it.
+        for (useHint in listOf(false,true)) {
+            s = s.dialogue(gate.start())
+            if (useHint) s = s.reply(c,null)
+            s = s.reply(c,e.text).nextReply()
+            s = s.dialogue(s.journey.active!!.choose(c,0))
+            for (step in route) s = s.reply(c,c.prompt(step.answer).text).nextReply()
+            assertEquals(3,s.journey.stats.best["gate/0"])
+        }
+        assertEquals(1,s.journey.endings.size)
+    }
+
+    @Test fun oldActiveRoundAndRevisionRotation() {
+        val old = gson.toJsonTree(Study().dialogue(gate.start().copy(draft = "Sha"))).asJsonObject
+        val history = old.getAsJsonObject("journey")
+        history.remove("stats")
+        history.getAsJsonObject("active").remove("retry")
+        val restored = gson.fromJson(old,Study::class.java)
+        assertEquals("Sha",restored.journey.active!!.draft)
+        assertEquals(0,restored.journey.stats.answered)
+        val due = c.spoken.take(10).associate { Step("type",it.id).key(it) to Progress(2,2) }
+        var s = restored.copy(progress = due)
+        val r = s.vocabulary(c,4).revision(c)!!
+        s = s.dialogue(r)
+        for (step in r.turns) s = s.reply(c,c.entry(step.answer).text).nextReply()
+        val next = s.vocabulary(c,4).revision(c)!!
+        assertTrue(next.turns.none { turn -> r.turns.any { it.answer == turn.answer } })
+        assertEquals(due,s.progress)
+        assertEquals(10,s.due(c,4).size)
+    }
+
     @Test fun expandedSourcesUseExistingBookTerms() {
         assertEquals(21,c.expanded.size)
         assertEquals(14,c.expanded.single { it.matches("Hulasikali Wala") }.number)

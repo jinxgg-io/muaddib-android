@@ -59,6 +59,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var track by rememberSaveable { mutableStateOf(tracks.first()) }
     var branch by rememberSaveable { mutableStateOf("Sentences") }
+    var showStats by rememberSaveable { mutableStateOf(false) }
     var talk by rememberSaveable { mutableStateOf(false) }
     var article by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
@@ -117,7 +118,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(),contentAlignment = Alignment.TopCenter) {
-            key(page,article,talk,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
+            key(page,article,talk,showStats,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
                 val scroll = rememberScrollState()
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -168,13 +169,18 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.7.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.7.1",color = Mist)
                         }
-                        talk -> Conversations(course,study,today,update) { talk = false }
+                        talk -> Conversations(course,study,today,update,showStats,{ showStats = it },
+                            { id,asWord ->
+                                talk = false
+                                speak(id)
+                                if (asWord) word = id
+                            }) { talk = false }
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
-                            Choice("Conversations") { talk = true }
+                            Choice("Conversations") { showStats = false; talk = true }
                             TrackPicker(track) { track = it }
                             if (track == "Foundations") PreviousPreview(course,study,today,update)
                             if (track == "Grammar") Text("Compare the forms, then practise from memory. These lessons use written examples.",color = Mist)
@@ -208,7 +214,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 if (r?.lesson == -1 && r.step != null) Action("Resume review") { page = 0 }
                                 else if (due.isNotEmpty()) Action("Start review") { open(-1) }
                             }
-                            Choice("Vocabulary mastery") { talk = true }
+                            Choice("Vocabulary mastery") { showStats = true; talk = true }
                             Flashcards(course,study)
                         }
                         page == 4 -> Speaking(course,phrase,word,study,update) { phrase = it }

@@ -8,6 +8,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -147,14 +151,32 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
                 }
             }
             "Words" -> {
+                val keyboard = LocalFocusManager.current
                 OutlinedTextField(search,{ search = it }, singleLine = true,modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search,autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard.clearFocus() }),
                     label = { Text("Find a word or meaning") },
                     trailingIcon = { if (search.isNotEmpty()) TextButton({ search = "" }) { Text("Clear") } })
+                Box {
+                    OutlinedButton({ keyboard.clearFocus(); choose = true },modifier = Modifier.fillMaxWidth()) { Text("Vowel focus · experimental    ▾") }
+                    DropdownMenu(expanded = choose,onDismissRequest = { choose = false }) {
+                        course.vowelFocus.forEach { anchor ->
+                            val term = terms.getValue(anchor.id)
+                            DropdownMenuItem(text = { Text("${term.text}  ·  ${anchor.vowel}") },onClick = {
+                                choose = false
+                                word = words.indexOfFirst { it.id == term.id }
+                                search = ""
+                                hide = false
+                            })
+                        }
+                    }
+                }
                 if (search.isNotBlank()) {
                     val matches = remember(search) { words.lookup(search,"Film").take(5) }
                     if (matches.isEmpty()) Text("No isolated word found. Try the full Dictionary.", color = Mist)
                     matches.forEach { item ->
                         Choice(item.text + " · " + item.meaning) {
+                            keyboard.clearFocus()
                             word = words.indexOfFirst { it.id == item.id }; search = ""; hide = false
                         }
                     }
@@ -190,7 +212,12 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
             val sample = course.practice.getValue(target.id)
             Listen(checkNotNull(target.clip),sample)
             HorizontalDivider()
-            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" })
+            val focus = course.vowelFocus.firstOrNull { it.id == target.id && mode != "Vowels" }
+            if (focus != null && (!hide || show)) {
+                Label("Vowel focus · experimental")
+                Text("Say the whole word once. Listen for “${focus.vowel}”. Leave a short silence at each end.",color = Mist)
+            }
+            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" },focus)
         }
         if (mode != "Vowels") {
             val isWord = mode == "Words"
@@ -210,7 +237,7 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
 }
 
 @Composable
-private fun Recorder(id: String, sample: Practice, sound: String?) {
+private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelFocus?) {
     val context = LocalContext.current
     val voice = LocalVoice.current
     val take = voice.take
@@ -235,7 +262,7 @@ private fun Recorder(id: String, sample: Practice, sound: String?) {
                 result = try {
                     withContext(Dispatchers.Default) {
                         val audio = AudioSamples.decode(bytes,13000)
-                        VoiceLab.analyse(audio.data,audio.rate,sound != null)
+                        VoiceLab.analyse(audio.data,audio.rate,sound != null,focus != null)
                     }
                 } catch (e: CancellationException) { throw e }
                   catch (_: Exception) { SoundReport(0,emptyList(),null,"Analysis unavailable. Compare by ear or try another take.") }
@@ -247,8 +274,12 @@ private fun Recorder(id: String, sample: Practice, sound: String?) {
                     if (sound == null) Signal("Example",sample.durationMs,sample.levels,Sand)
                     Signal("Your take",feedback.durationMs,feedback.levels,Mint)
                 }
-                Text(feedback.advice(sample.durationMs,sound),color = Sand)
-                if (sound == null) Text("Bars show relative loudness across each take. Timing alone can’t check the words.",color = Mist,fontSize = 13.sp)
+                val vowelCue = focus?.let { feedback.vowelAdvice(it) }
+                Text(vowelCue ?: feedback.advice(sample.durationMs,sound),color = Sand)
+                if (sound == null && feedback.warning == null) {
+                    if (focus == null) feedback.rhythm(sample)?.let { Text(it) }
+                    Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.",color = Mist,fontSize = 13.sp)
+                }
             }
             Choice("Compare both") { voice.play(id,1f,compare = true,sample = sample) }
             Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {

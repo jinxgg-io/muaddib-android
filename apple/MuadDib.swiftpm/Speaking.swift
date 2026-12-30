@@ -63,6 +63,17 @@ struct Speaking: View {
                     .textFieldStyle(.roundedBorder).autocorrectionDisabled()
                 if !search.isEmpty { Button("Clear") { search = "" } }
             }
+            Menu("Vowel focus · experimental") {
+                ForEach(course.vowelFocus) { anchor in
+                    if let term = terms[anchor.id] {
+                        Button("\(term.text)  ·  \(anchor.vowel)") {
+                            word = words.firstIndex { $0.id == anchor.id } ?? word
+                            search = ""
+                            hide = false
+                        }
+                    }
+                }
+            }.accessibilityIdentifier("vowelFocusMenu").frame(minHeight: 44)
             if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let hits = Array(words.lookup(search,"Film").prefix(5))
                 if hits.isEmpty { Text("No isolated word found. Try the full Dictionary.").foregroundColor(.secondary) }
@@ -119,7 +130,13 @@ struct Speaking: View {
             }
             Listen(voice: voice, id: clip, sample: sample)
             Divider()
-            controls(clip,sample)
+            let focus = course.vowelFocus.first { $0.id == term.id && mode != "Vowels" }
+            if let focus, !hide || show {
+                Text("VOWEL FOCUS · EXPERIMENTAL").font(.caption.bold()).foregroundColor(sand)
+                Text("Say the whole word once. Listen for “\(focus.vowel)”. Leave a short silence at each end.")
+                    .foregroundColor(.secondary)
+            }
+            controls(clip,sample,focus)
             if let warning = voice.warning { Text(warning).foregroundColor(sand) }
             if voice.failed == myVoice { Text("Couldn’t play your take. Please record again.").foregroundColor(sand) }
             Text("One private take, up to 12 seconds. Leaving this exercise or the app clears it.")
@@ -146,22 +163,24 @@ struct Speaking: View {
         }.frame(minHeight: 44)
     }
 
-    @ViewBuilder private func controls(_ id: String, _ sample: Practice) -> some View {
+    @ViewBuilder private func controls(_ id: String, _ sample: Practice, _ focus: VowelFocus?) -> some View {
         if voice.recording {
             Text("Recording   \(voice.seconds) / 12 s").foregroundColor(sand)
             ProgressView(value: Double(voice.seconds), total: 12)
             Action("Stop recording") { voice.finish() }
         } else {
-            Action(voice.take == nil ? "Record" : "Record again") { voice.record(vowel: mode == "Vowels") }
+            Action(voice.take == nil ? "Record" : "Record again") { voice.record(vowel: mode == "Vowels", focus: focus != nil) }
             if voice.take != nil {
                 if let result = voice.report {
                     if result.durationMs > 0 {
                         if mode != "Vowels" { signal("Example",sample.durationMs,sample.levels,sand) }
                         signal("Your take",result.durationMs,result.levels,.mint)
                     }
-                    Text(result.advice(sample.durationMs,sound: mode == "Vowels" ? sound : nil)).foregroundColor(sand)
-                    if mode != "Vowels" {
-                        Text("Bars show relative loudness across each take. Timing alone can’t check the words.")
+                    let vowelCue = focus.flatMap { result.vowelAdvice($0) }
+                    Text(vowelCue ?? result.advice(sample.durationMs,sound: mode == "Vowels" ? sound : nil)).foregroundColor(sand)
+                    if mode != "Vowels" && result.warning == nil {
+                        if focus == nil, let rhythm = result.rhythm(sample) { Text(rhythm) }
+                        Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.")
                             .foregroundColor(.secondary).font(.footnote)
                     }
                 } else { Text("Checking your take…").foregroundColor(.secondary) }

@@ -8,9 +8,11 @@ An independent fan project for studying film Chakobsa. Android and iPad share 74
 
 Open **Learn → Conversations**. Start **At the gate**, greet the traveller and pick whether to invite them in or leave on patrol. Try both routes. Ten situations have 20 endings and 44 distinct replies. The scenarios are original practice exercises using recorded phrases. They do not reconstruct movie scenes.
 
+- Use **Unfinished scenes** to find missing endings. Each completed route displays your best unaided result on a replay. **Progress** shows first attempts since v0.7.1. You can check it mid-scene without losing your turn.
+- The recap marks each reply **Unaided**, **Hint** or **Missed**. **Retry missed replies** repeats the distinct items that needed help. These extra attempts leave first attempts, streaks and scheduled reviews unchanged. **Practise aloud** opens the same recording in Speak. Reopen Conversations to continue.
 - **Save and close** keeps your place, including the selected route and any typed draft. The next visit resumes that activity. **End practice** returns to the list. Your regular lesson and its due dates stay in place.
-- **Review → Vocabulary mastery** leads to the same practice area. A new prompt shows the partner’s translation. After one unaided answer it disappears. After two, type the answer. A hint or miss resets the streak and offers choices. A correction advances the story without earning mastery. Existing typing stages seed the streak until the first attempt here.
-- Three consecutive unaided answers count as mastered. The 116 spoken prompts and 292 single-word targets overlap by 31 entries, which share progress. **Personal revision** selects up to five attempted or bookmarked prompts. **Practise five words** includes new words too. Misses and due typing come first in both. The stats measure recall, with no microphone grading.
+- **Review → Vocabulary mastery** opens the progress view. Expand **Show what needs practice** to inspect weak items. A new prompt shows the partner’s translation. After one unaided answer it disappears. After two, type the answer. A hint or miss resets the streak and offers choices. A correction advances the story without earning mastery. Existing typing stages seed the streak until the first attempt here.
+- Three consecutive unaided answers count as mastered. The 116 spoken prompts and 292 single-word targets overlap by 31 entries, which share progress. **Personal revision** selects up to five attempted or bookmarked prompts. **Practise five words** includes new words too. Misses and due typing come first in both. The five most recently attempted items with successful streaks move behind other eligible items. The stats measure recall, with no microphone grading.
 - **Dictionary → Expanded universe** covers 21 additional sources. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
 
 The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved work.
@@ -22,6 +24,10 @@ The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved wo
 3. Listen at normal speed, then at 0.75×. Try **From memory** to respond to the English cue before revealing the text. Capitals in the phonetic line mark stress.
 4. Tap **Record**. If prompted, allow microphone access, then tap Record again when ready. **Stop recording** ends the take early. The limit is 12 seconds. **Play mine** plays your own voice. **Compare both** plays the reference, pauses, then plays your take.
 5. Compare the duration and loudness bars. Try matching the pacing on another take. Listen for vowel length, repeated consonants and stressed syllables. The app keeps the 526 scheduled skills separate from speaking and listening practice.
+
+### Try M7.1 offline
+
+Choose **Speak → Words → Vowel focus · experimental → bii**. Record the whole word once. Leave a short silence on each side. Compare the estimated vowel and its steady portion with the example. For a longer phrase, try **Sa fadla** in Phrases and listen for changes in rhythm. These estimates run on the device. They never affect progress, streaks or grades. [See how the prototype works](docs/voice-practice.md#m71-prototype).
 
 ### Try M7 offline
 

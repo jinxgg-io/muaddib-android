@@ -1,4 +1,4 @@
-# M7 · Speaking and listening
+# M7 and M7.1 · Speaking and listening
 
 ## A first session
 
@@ -21,6 +21,34 @@ Whole-prompt selections use one reading. For context words, the slower pass ofte
 Both engines downsample microphone audio to 8 kHz, measure 10 ms energy bins and remove quiet edges. Short and long cues compare the active duration against 72% and 138% of the example. Those are practice thresholds. A different pace can be legitimate. The bars show relative energy and cannot determine correct stress or meaning. Very short, low-level and clipped takes prompt another attempt.
 
 The experimental vowel estimator tests periodicity in 40 ms frames, fits a tenth-order linear predictive model and compares two resonances with five approximate vowel targets. It requires at least six agreeing frames and a 60% share of eligible frames. It can abstain. A high or low voice, a different accent, noise or a phone’s microphone processing may shift the result. It cannot transcribe speech, recognize consonants or judge short versus long vowels. It has not been validated on a representative speaker population.
+
+## M7.1 prototype
+
+**Speak → Words → Vowel focus** opens eleven short examples. Record one full word with a brief silence on each side. Listen at normal speed to compare duration. Slow playback is for hearing detail. The target durations always come from normal playback. The original **Vowels** tab remains an isolated-sound exercise.
+
+| Sound | Example and approximate steady portion |
+| --- | --- |
+| a | thaa 300 ms, wa 320 ms |
+| e | e 360 ms, ne 240 ms, she 280 ms |
+| i | Shi 240 ms, gif 180 ms, bii 540 ms, vii 560 ms |
+| o | noqcho has two syllables with o. Only the dominant sound is reported |
+| u | hu 220 ms |
+
+The app estimates the strongest vowel category in the take using the same frame classifier as the isolated exercise. For words, the active part must last two seconds or less. A stable interval needs five matching frames in addition to the overall voting threshold. Consecutive 40 ms frames overlap by 20 ms. The estimator can bridge at most two uncertain frames, stopping at silence or a different vowel. When the target matches, we compare the longest stable interval with the example using the same 72% and 138% bounds as the pacing cue. Each estimate describes the portion the classifier could track. It cannot establish the phonemic length of a vowel across different words or speaking rates. A weak signal, clipping or an ambiguous estimate can prevent feedback.
+
+For other words and phrases lasting at least 400 ms in both recordings, we compare the longest internal quiet stretch and the relative centre of energy of the two loudness profiles. A difference of at least 180 ms in the quiet stretch takes priority over an energy shift exceeding ten percent of the recording. A quiet stretch could include a consonant. Loudness cannot confirm stress placement. Shorter clips retain basic timing feedback.
+
+### Development checks
+
+We verified the 433 file digests and ran the Android analyser over the 377 practice selections at 16 kHz and 44.1 kHz. At each rate, 343 selections had comparable timing profiles and 23 were too short for rhythm analysis. The 11 focus examples produced their expected vowel. The ten hold references come from the 44.1 kHz pass. These same examples were used to select the targets. Agreement is a consistency check only. Accuracy on independent speakers is unknown.
+
+No audio model download is required. Neither the microphone take nor its measurements enter the study journal. First-attempt statistics measure text replies. The prototype cannot verify the words spoken, assess consonants, or grade a spoken sentence.
+
+### Physical device checklist
+
+1. Save all recordings. Enable airplane mode and open **Words → Vowel focus**. Try **bii**, then **hu**. Compare your take with the reference at normal speed.
+2. Repeat a word with a shorter vowel, then leave the microphone quiet. Check for an appropriate cue or an inconclusive result. Note the word, device and displayed result if feedback seems wrong. Keep recordings private.
+3. In Phrases try a line first smoothly, then with a long break. Revisit **Progress** and confirm the voice exercises left all recall scores unchanged.
 
 ## Testing
 

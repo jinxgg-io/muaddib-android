@@ -59,6 +59,38 @@ class VoiceLabTest {
         return FloatArray(9600) { if (it in 1600..7999) (x[it-1600]*gain).toFloat() else 0f }
     }
 
+    @Test fun vowelFocusHasBoundedFeedbackAndNoGrade() {
+        assertEquals(11,course.vowelFocus.size)
+        assertEquals(10,course.vowelFocus.count { it.holdMs != null })
+        val i = course.vowelFocus.first { it.id == "CCE_14" }
+        val a = course.vowelFocus.first { it.vowel == "a" }
+        val signal = vowel(310,2280,68)
+        val result = VoiceLab.analyse(signal,8000,false,true)
+        assertEquals("i",result.vowel)
+        assertTrue(result.holdMs!! in 740..820)
+        assertTrue(result.vowelAdvice(i)!!.contains("shorter"))
+        assertTrue(result.vowelAdvice(a)!!.contains("Listen for a"))
+        assertTrue(result.copy(holdMs = 140).vowelAdvice(i)!!.contains("longer"))
+        assertTrue(result.copy(holdMs = null).vowelAdvice(i)!!.contains("No stable"))
+        assertTrue(result.copy(vowel = "o").vowelAdvice(course.vowelFocus.first { it.vowel == "o" })!!.contains("both syllables"))
+        assertNull(VoiceLab.analyse(FloatArray(9000),8000,false,true).vowelAdvice(i))
+        assertNull(VoiceLab.analyse(FloatArray(8000) { Float.NaN },8000,false,true).vowelAdvice(i))
+    }
+
+    @Test fun rhythmCuesFollowRelativeEnergyAndDeclinePoorAudio() {
+        val early = List(12) { if (it < 4) 100 else 25 }
+        val late = early.reversed()
+        val sample = Practice(0,1200,1200,early)
+        val take = SoundReport(1200,late,null,null)
+        assertTrue(take.rhythm(sample)!!.contains("later"))
+        assertTrue(take.copy(levels = early).rhythm(sample.copy(levels = late))!!.contains("earlier"))
+        assertTrue(take.copy(levels = early).rhythm(sample)!!.contains("similar"))
+        val gap = List(12) { if (it in 4..7) 5 else 95 }
+        assertTrue(take.copy(levels = gap).rhythm(sample)!!.contains("longer quiet"))
+        assertNull(take.copy(warning = "clipped").rhythm(sample))
+        assertNull(take.copy(durationMs = 200).rhythm(sample))
+    }
+
     @Test fun fiveVowelsAtTwoPitchesAndQuietRejection() {
         val examples = listOf(730 to 1370,515 to 1900,310 to 2280,460 to 900,260 to 810)
         for ((index,pair) in examples.withIndex()) for (period in listOf(68,61)) {

@@ -23,6 +23,10 @@ class VoiceDecodeTest {
             val report = VoiceLab.analyse(decoded.data.copyOfRange(57330,105840),decoded.rate,true)
             assertTrue(report.durationMs in 700..920)
             assertEquals("i",report.vowel)
+            val word = VoiceLab.analyse(decoded.data.copyOfRange(57330,105840),decoded.rate,false,true)
+            assertEquals("i",word.vowel)
+            assertTrue(word.holdMs!! >= 600)
+            assertTrue(word.vowelAdvice(VowelFocus("fixture","i",240))!!.contains("shorter"))
         }
     }
 }

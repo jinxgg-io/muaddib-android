@@ -21,6 +21,15 @@ Checked on 30 December 2026 against the original plans, release notes, [course](
 | M7 · Speaking and listening | [v0.6.0](../releases/v0.6.0.md) | Isolated word playback, listening quiz, [five-vowel experiment](voice-practice.md) | Full phoneme recognition and validated spoken-word or sentence scoring remain open |
 | M8 · Conversations | v0.7.0 | Ten three-turn scenarios, two branches each, adaptive recall, personal revision, word and prompt statistics | Answers use choices and typing. Speech remains self-assessed |
 
+## Follow-up releases
+
+| Milestone | Release | Delivered and tested | Remaining work |
+| --- | --- | --- | --- |
+| M8.1 · Conversation refinement | [v0.7.1](../releases/v0.7.1.md) | Per-turn recaps, retries, best per branch, unfinished scenes, recent-item rotation and progress while paused. Both engines exercise save and resume, replay and first-attempt accounting. | Test the new paths on physical devices and tune the revision order from feedback |
+| M7.1 · Pronunciation prototype | v0.7.1 · experimental | [Vowel focus](voice-practice.md#m71-prototype) on 11 words and relative timing cues. Synthetic tests and development checks against the reference clips. | Collect independent speaker feedback, measure abstentions and errors, investigate consonant timing and phoneme alignment. Word and sentence grades remain out of scope for this prototype |
+
+M5.3 and M5.4 remain open while additional sources are collected. This release adds no vocabulary claims. M9 and M10 remain proposed work on an interactive tutor, wider testing and store distribution.
+
 ## How to close the open items
 
 - For each expanded title, record the edition, actual text coverage and passage locations. Keep original novels, later fiction and secondary references distinguishable. Verify language and meaning before adding a term. Each new film exercise needs independent creator evidence.

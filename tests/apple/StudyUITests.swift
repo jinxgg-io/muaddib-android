@@ -35,6 +35,7 @@ final class StudyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ru cheshah"].waitForExistence(timeout: 8))
         app.segmentedControls.buttons["Words"].tap()
         XCTAssertTrue(app.buttons["Next word"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["vowelFocusMenu"].firstMatch.waitForExistence(timeout: 10))
         app.segmentedControls.buttons["Vowels"].tap()
         XCTAssertTrue(app.staticTexts["thaa"].waitForExistence(timeout: 10))
         app.segmentedControls.buttons["Quiz"].tap()

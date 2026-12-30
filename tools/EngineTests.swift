@@ -2,6 +2,95 @@ import Foundation
 
 @main
 struct Tests {
+    static func checkRevision(_ c: Course) throws {
+        let gate = c.conversations[0]
+        let opening = c.entry(gate.opening.answer)
+        let route = gate.routes[0].steps
+        var s = Study()
+        s.start(c,0,1)
+        let lesson = s.session
+        var active = gate.start()
+        active.draft = "Sha"
+        s.dialogue(active)
+        // Missing optional counters and outcomes reproduce the previous snapshot shape.
+        s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+        precondition(s.history.active?.draft == "Sha" && s.history.totals.answered == 0)
+        s.reply(c,"wrong")
+        s.reply(c,nil)
+        s.reply(c,opening.text)
+        s.nextReply()
+        let choice = s.history.active!.choose(c,0)
+        s.dialogue(choice)
+        s.reply(c,nil)
+        s.reply(c,c.entry(route[0].answer).text)
+        s.nextReply()
+        s.reply(c,c.entry(route[1].answer).text)
+        s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+        s.nextReply()
+        let done = s.history.active!
+        precondition(done.turns.indices.compactMap { done.result($0) } == ["Missed","Hint","Unaided"])
+        precondition(s.history.totals.answered == 3 && s.history.totals.unaided == 1)
+        precondition(s.history.totals.best["gate/0"] == 1)
+        let retry = done.retryMissed()!
+        precondition(retry.turns.map(\.answer) == [opening.id,route[0].answer])
+        let first = s.history
+        s.dialogue(retry)
+        s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+        for turn in retry.turns {
+            s.reply(c,c.entry(turn.answer).text)
+            s.nextReply()
+        }
+        precondition(s.history.active!.finished && s.history.active!.retryMissed() == nil)
+        precondition(s.history.streaks == first.streaks && s.history.totals == first.totals)
+        precondition(s.session == lesson && s.progress.isEmpty)
+        for hint in [false,true] {
+            s.dialogue(gate.start())
+            if hint { s.reply(c,nil) }
+            s.reply(c,opening.text)
+            s.nextReply()
+            let chosen = s.history.active!.choose(c,0)
+            s.dialogue(chosen)
+            for turn in route {
+                s.reply(c,c.entry(turn.answer).text)
+                s.nextReply()
+            }
+            precondition(s.history.totals.best["gate/0"] == 3)
+        }
+        precondition(s.history.endings.count == 1)
+        s = Study()
+        for e in c.spoken.prefix(10) {
+            s.progress[Step(id: e.id,kind: "type").key(e)] = Skill(stage: 2,due: 2)
+        }
+        let scheduled = s.progress
+        let r = s.vocabulary(c,4).revision(c)!
+        s.dialogue(r)
+        for turn in r.turns {
+            s.reply(c,c.entry(turn.answer).text)
+            s.nextReply()
+        }
+        let next = s.vocabulary(c,4).revision(c)!
+        precondition(Set(next.turns.map(\.answer)).isDisjoint(with: r.turns.map(\.answer)))
+        precondition(s.progress == scheduled && s.due(c,4).count == 10)
+    }
+
+    static func checkRhythm(_ c: Course) {
+        precondition(c.vowelFocus.count == 11 && c.vowelFocus.filter { $0.holdMs != nil }.count == 10)
+        let early = (0..<12).map { $0 < 4 ? 100 : 25 }
+        let late = Array(early.reversed())
+        let gap = (0..<12).map { (4...7).contains($0) ? 5 : 95 }
+        func report(_ bars: [Int]) -> SoundReport {
+            SoundReport(durationMs: 1200,levels: bars,vowel: nil,warning: nil)
+        }
+        let sample = Practice(startMs: 0,endMs: 1200,durationMs: 1200,levels: early)
+        let end = Practice(startMs: 0,endMs: 1200,durationMs: 1200,levels: late)
+        precondition(report(late).rhythm(sample)!.contains("later"))
+        precondition(report(early).rhythm(end)!.contains("earlier"))
+        precondition(report(early).rhythm(sample)!.contains("similar"))
+        precondition(report(gap).rhythm(sample)!.contains("longer quiet"))
+        let invalid = VoiceLab.analyse([Float](repeating: .nan,count: 8000),rate: 8000,listenForVowel: false,focusWord: true)
+        precondition(invalid.rhythm(sample) == nil && invalid.vowelAdvice(c.vowelFocus[0]) == nil)
+    }
+
     static func checkConversations(_ c: Course) throws {
         var s = Study()
         s.start(c,0,1)
@@ -124,6 +213,18 @@ struct Tests {
                 precondition(result.advice(220,sound: nil).hasPrefix("Longer"))
                 precondition(result.advice(1800,sound: nil).hasPrefix("Shorter"))
                 precondition(VoiceLab.analyse(signal,rate: 8000,listenForVowel: false).vowel == nil)
+                if index == 2 && period == 68 {
+                    let i = c.vowelFocus.first { $0.id == "CCE_14" }!
+                    let a = c.vowelFocus.first { $0.vowel == "a" }!
+                    var word = VoiceLab.analyse(signal,rate: 8000,listenForVowel: false,focusWord: true)
+                    precondition(word.vowel == "i" && (740...820).contains(word.holdMs!))
+                    precondition(word.vowelAdvice(i)!.contains("shorter"))
+                    precondition(word.vowelAdvice(a)!.contains("Listen for a"))
+                    word.holdMs = 140
+                    precondition(word.vowelAdvice(i)!.contains("longer"))
+                    word.holdMs = nil
+                    precondition(word.vowelAdvice(i)!.contains("No stable"))
+                }
             }
         }
         let quiet = VoiceLab.analyse([Float](repeating: 0,count: 8000),rate: 8000,listenForVowel: true)
@@ -139,6 +240,8 @@ struct Tests {
         let c = try Course.load(data)
         try checkSpeaking(c)
         try checkConversations(c)
+        try checkRevision(c)
+        checkRhythm(c)
         let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
         precondition((try? Course.load(Data(invalid.utf8))) == nil)
         precondition(normalized("Sa   FADla") == normalized("sa fadla"))

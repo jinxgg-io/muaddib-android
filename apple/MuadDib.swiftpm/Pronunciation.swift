@@ -24,6 +24,7 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     private var compare = false
     private var didHear: (() -> Void)?
     private var vowelMode = false
+    private var focusWord = false
     private var analysis: Task<Void, Never>?
     @Published private(set) var report: SoundReport?
     private let store: AudioStore
@@ -150,9 +151,10 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         audioPlayerDidFinishPlaying(clip, successfully: false)
     }
 
-    func record(vowel: Bool = false) {
+    func record(vowel: Bool = false, focus: Bool = false) {
         leave()
         vowelMode = vowel
+        focusWord = focus
         guard session.recordPermission == .granted else {
             session.requestRecordPermission { [weak self] granted in
                 Task { @MainActor in
@@ -201,11 +203,11 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         if !discard {
             if let data = try? Data(contentsOf: temp), let clip = try? AVAudioPlayer(data: data), clip.duration > 0.15 {
                 take = data
-                let checkVowel = vowelMode
+                let checkVowel = vowelMode, checkWord = focusWord
                 if let pcm = try? AudioSamples.read(temp, endMs: 13000) {
                     analysis = Task {
                         let result = await Task.detached(priority: .userInitiated) {
-                            VoiceLab.analyse(pcm.samples, rate: pcm.rate, listenForVowel: checkVowel)
+                            VoiceLab.analyse(pcm.samples, rate: pcm.rate, listenForVowel: checkVowel, focusWord: checkWord)
                         }.value
                         if !Task.isCancelled { report = result }
                     }

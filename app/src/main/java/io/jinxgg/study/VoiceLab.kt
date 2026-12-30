@@ -46,7 +46,11 @@ internal data class ListeningRound(
     }
 }
 
-internal data class SoundReport(val durationMs: Int, val levels: List<Int>, val vowel: String?, val warning: String?) {
+data class VowelFocus(val id: String, val vowel: String, val holdMs: Int?)
+internal data class SoundReport(
+    val durationMs: Int, val levels: List<Int>, val vowel: String?, val warning: String?,
+    val holdMs: Int? = null
+) {
     fun advice(expected: Int, sound: String? = null): String = when {
         warning != null -> warning
         sound != null && vowel == null -> "No clear vowel. Hold one steady sound for about a second."
@@ -66,9 +70,9 @@ internal object VoiceLab {
     private val cosine = Array(157) { f -> DoubleArray(11) { cos(PI*f*it/200) } }
     private val sine = Array(157) { f -> DoubleArray(11) { sin(PI*f*it/200) } }
 
-    fun analyse(raw: FloatArray, rate: Int, listenForVowel: Boolean): SoundReport {
+    fun analyse(raw: FloatArray, rate: Int, listenForVowel: Boolean, focusWord: Boolean = false): SoundReport {
         val quiet = SoundReport(0,emptyList(),null,"Too little clear audio. Move closer and try again.")
-        if (rate < Rate || raw.size < rate/8 || raw.size > 14*rate) return quiet
+        if (rate !in Rate..96000 || raw.size < rate/8 || raw.size > 14*rate || raw.any { !it.isFinite() }) return quiet
         val samples = DoubleArray((raw.size.toLong()*Rate/rate).toInt()) { i ->
             val start = (i.toLong()*rate/Rate).toInt()
             val end = ((i+1L)*rate/Rate).toInt()
@@ -100,21 +104,35 @@ internal object VoiceLab {
             rms.sortedArray()[rms.size/5] > peak*.45 && !listenForVowel -> "Leave a short silence before and after the take in a quieter room."
             else -> null
         }
-        val vowel = if (listenForVowel && warning == null) recognise(samples, rms, lo, hi, peak) else null
-        return SoundReport((hi-lo)*10,levels,vowel,warning)
+        val check = listenForVowel || (focusWord && hi-lo <= 200)
+        val match = if (check && warning == null) recognise(samples,rms,lo,hi,peak) else null
+        return SoundReport((hi-lo)*10,levels,match?.first,warning,match?.second)
     }
 
-    private fun recognise(samples: DoubleArray, rms: DoubleArray, lo: Int, hi: Int, peak: Double): String? {
+    private fun recognise(samples: DoubleArray, rms: DoubleArray, lo: Int, hi: Int, peak: Double): Pair<String,Int?>? {
         val votes = IntArray(5)
-        var frames = 0
+        val marks = mutableListOf<Int>()
         for (i in lo..min(hi-4,lo+196) step 2) {
-            if (rms[i+1] < peak*.22) continue
-            frames++
-            val vote = classify(samples.copyOfRange(i*80,i*80+320))
-            if (vote != null) votes[vote]++
+            val vote = if (rms[i+1] < peak*.22) -2 else classify(samples.copyOfRange(i*80,i*80+320)) ?: -1
+            marks.add(vote)
+            if (vote >= 0) votes[vote]++
         }
         val best = votes.indices.maxBy { votes[it] }
-        return if (votes[best] >= 6 && votes[best] >= .6*frames) "aeiou"[best].toString() else null
+        if (votes[best] < 6 || votes[best] < .6*marks.count { it != -2 }) return null
+        // Bridge at most two uncertain frames, never silence or a different vowel.
+        var start = -1
+        var last = -1
+        var longest = 0
+        var count = 0
+        marks.forEachIndexed { index, mark ->
+            if (mark == best) {
+                if (start < 0 || index-last > 3) { start = index; count = 0 }
+                last = index
+                count++
+                if (count >= 5) longest = max(longest,(index-start)*20+40)
+            } else if (mark != -1) start = -1
+        }
+        return "aeiou"[best].toString() to longest.takeIf { it > 0 }
     }
 
     // Reject unvoiced frames, fit a tenth-order LPC envelope, then compare the two lowest resonances.
@@ -155,4 +173,57 @@ internal object VoiceLab {
         val d = distance[order[0]]
         return if (d < .16 && distance[order[1]]-d > .026) order[0] else null
     }
+}
+
+// The bars for a take and a reference have independent time and gain scales.
+// Compare relative positions only. A low-energy valley can be a consonant.
+private fun List<Int>.centre(): Double {
+    val total = sumOf { it.toDouble()*it }
+    return indices.sumOf { (it+0.5)*this[it]*this[it] } / (size*total)
+}
+
+private fun List<Int>.valleyMs(duration: Int): Int {
+    var width = 0
+    var best = 0
+    for (v in drop(1).dropLast(1)) {
+        width = if (v <= 14) width+1 else 0
+        best = max(best,width)
+    }
+    return best*duration/size
+}
+
+internal fun SoundReport.rhythm(sample: Practice): String? {
+    if (warning != null || min(durationMs,sample.durationMs) < 400 ||
+        levels.size < 8 || sample.levels.size < 8 || levels.none { it > 0 } || sample.levels.none { it > 0 }) return null
+    val pause = levels.valleyMs(durationMs)-sample.levels.valleyMs(sample.durationMs)
+    val shift = centreShift(levels.centre(),sample.levels.centre())
+    return when {
+        pause >= 180 -> "Your take has a longer quiet stretch. Listen for where the example joins sounds."
+        pause <= -180 -> "The example has a longer quiet stretch. Listen for where it breaks."
+        shift < 0 -> "Your louder sounds came earlier. Listen to the second half at slow speed."
+        shift > 0 -> "Your louder sounds came later. Listen to the opening at slow speed."
+        else -> "The louder sounds fall at a similar point. Listen for differences in individual sounds."
+    }
+}
+
+private fun centreShift(take: Double, example: Double) = when {
+    take-example > .10 -> 1
+    example-take > .10 -> -1
+    else -> 0
+}
+
+internal fun SoundReport.vowelAdvice(target: VowelFocus): String? {
+    if (warning != null) return null
+    val expected = target.vowel
+    if (vowel == null || holdMs == null || durationMs > 2000)
+        return "No stable vowel estimate. Say the word once with a little silence on each side."
+    if (vowel != expected)
+        return "Closest sound · $vowel. Listen for $expected. ${soundTips.getValue(expected)}"
+    val example = target.holdMs ?: return "Closest sound · $vowel. Listen for it in both syllables."
+    val cue = when {
+        holdMs < .72*example -> "Try holding $expected a little longer."
+        holdMs > 1.38*example -> "Try a shorter $expected."
+        else -> "Similar hold. Compare both by ear."
+    }
+    return "Closest sound · $vowel. Steady portion ≈ $holdMs ms · example ≈ $example ms. $cue"
 }

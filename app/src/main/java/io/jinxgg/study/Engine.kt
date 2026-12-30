@@ -47,6 +47,7 @@ data class Course(
     val spellings: Map<String,List<String>> = emptyMap(),
     val practice: Map<String,Practice> = emptyMap(),
     val listening: List<List<String>> = emptyList(),
+    val vowelFocus: List<VowelFocus> = emptyList(),
     val conversations: List<Conversation> = emptyList(),
     val expanded: List<ExpandedSource> = emptyList()
 ) {

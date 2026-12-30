@@ -44,6 +44,15 @@ def checkCourse = { course ->
     }
     assert course.practice.keySet().containsAll(prompts.keySet())
     assert course.practice.keySet().containsAll(['ref_film_thaa','ref_film_e','CCE_14','ref_film_noqcho','ref_film_hu'])
+    assert course.vowelFocus*.id.toSet().size() == course.vowelFocus.size()
+    assert course.vowelFocus*.vowel.toSet() == ['a','e','i','o','u'].toSet()
+    course.vowelFocus.each { target ->
+        def form = (references[target.id] ?: prompts[target.id]).text.toLowerCase(Locale.ROOT)
+        def window = course.practice[target.id]
+        assert window && !form.contains(' ') && form.contains(target.vowel)
+        assert !target.holdMs || target.holdMs in 120..window.durationMs
+        if (target.holdMs) assert (form =~ /[aeiou]+/).count == 1
+    }
     course.practice.each { id, p ->
         def t = references[id]
         assert prompts[id] || (t?.category == 'Film' && t.clip && !t.text.contains(' '))

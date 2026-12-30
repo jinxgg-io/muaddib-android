@@ -2505,6 +2505,19 @@
     {"id":"cargo","title":"Packing for travel","setting":"A companion is struggling with a load.","opening":{"partner":"SC78_GROUP_DUNE2_6","cue":"Agree to help with “Yes”.","answer":"CCE_11","options":["CCE_11","CCE_12","CCE_14"]},"routes":[{"intent":"Secure the cargo","steps":[{"partner":"JESSICA_DUNE2_108","cue":"Tell your companion to tie it up there.","answer":"SC20_STILGAR_DUNE2_6","options":["SC20_STILGAR_DUNE2_6","SC21_GROUP_DUNE2_3","SC20_STILGAR_DUNE2_7"]},{"partner":"CCE_8","cue":"Reply to the thanks.","answer":"CCE_10","options":["CCE_10","CCE_8","CCE_9"]}],"outcome":"The load is secure."},{"intent":"Lighten the load","steps":[{"partner":"GROUP_DUNE2_192","cue":"Say that you don’t need that item.","answer":"SC20_STILGAR_DUNE2_7","options":["SC20_STILGAR_DUNE2_7","SC21_GROUP_DUNE2_3","SC78_GROUP_DUNE2_8"]},{"partner":"SHISHAKLI_DUNE2_204","cue":"Remind the group to waste nothing.","answer":"SC78_GROUP_DUNE2_7","options":["SC78_GROUP_DUNE2_7","SC20_STILGAR_DUNE2_6","NUN_DUNE2_44A"]}],"outcome":"You set the spare item aside for the next group."}]},
     {"id":"return","title":"Back at camp","setting":"A friend checks on you after a difficult journey.","opening":{"partner":"CCE_1","cue":"Greet your friend with “Hello”.","answer":"CCE_1","options":["CCE_1","CCE_3","CCE_2"]},"routes":[{"intent":"Celebrate together","steps":[{"partner":"CCE_15","cue":"Say you’re doing well.","answer":"CCE_16","options":["CCE_16","CCE_17","CCE_13"]},{"partner":"SHISHAKLI_DUNE2_204","cue":"Celebrate with “We did it!”","answer":"SC35_GROUP_DUNE2_14","options":["SC35_GROUP_DUNE2_14","SC131_GROUP_DUNE2_4","GROUP_ROYALTYADR_16"]}],"outcome":"Your friend celebrates the crossing with you."},{"intent":"Stop for the night","steps":[{"partner":"CCE_15","cue":"Say you’re doing poorly.","answer":"CCE_17","options":["CCE_17","CCE_16","CCE_14"]},{"partner":"NUN_DUNE2_44A","cue":"Wish your friend good night.","answer":"CCE_6","options":["CCE_6","CCE_4","CCE_5"]}],"outcome":"You pause for water and rest."}]}
   ],
+  "vowelFocus": [
+    {"id": "ref_film_thaa", "vowel": "a", "holdMs": 300},
+    {"id": "ref_film_wa", "vowel": "a", "holdMs": 320},
+    {"id": "ref_film_e", "vowel": "e", "holdMs": 360},
+    {"id": "ref_film_ne", "vowel": "e", "holdMs": 240},
+    {"id": "ref_film_she", "vowel": "e", "holdMs": 280},
+    {"id": "CCE_14", "vowel": "i", "holdMs": 240},
+    {"id": "ref_film_gif", "vowel": "i", "holdMs": 180},
+    {"id": "ref_film_bii", "vowel": "i", "holdMs": 540},
+    {"id": "ref_film_vii", "vowel": "i", "holdMs": 560},
+    {"id": "ref_film_noqcho", "vowel": "o", "holdMs": null},
+    {"id": "ref_film_hu", "vowel": "u", "holdMs": 220}
+  ],
   "listening": [
     ["CCE_1", "CCE_3", "CCE_7", "CCE_19"],
     ["CCE_8", "CCE_9", "CCE_10"],

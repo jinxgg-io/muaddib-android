@@ -33,7 +33,14 @@ class UpgradeTest {
                 assertNull(dao.read())
                 val study = Study(saved = setOf("CCE_1"),completed = setOf(1))
                     .start(course,0,10).advance().answer(course,"Hello",10)
-                dao.write(Journal.Snapshot().apply { json = gson.toJson(study) })
+                val pending = course.conversations.first().start().copy(draft = "Sha")
+                // Recreate the saved shape from v0.7.0, before per-turn results existed.
+                val old = gson.toJsonTree(study.dialogue(pending)).asJsonObject
+                old.getAsJsonObject("journey").apply {
+                    remove("stats")
+                    getAsJsonObject("active").remove("retry")
+                }
+                dao.write(Journal.Snapshot().apply { json = gson.toJson(old) })
                 runBlocking { AudioStore(dir,mapOf(id to digest)) { bytes }.load(id,save = true) }
             } else {
                 val restored = gson.fromJson(dao.read(),Study::class.java)
@@ -41,6 +48,8 @@ class UpgradeTest {
                 assertEquals(setOf(1),restored.completed)
                 assertEquals(true,restored.run?.correct)
                 assertEquals(1,restored.run?.index)
+                assertEquals("Sha",restored.journey.active?.draft)
+                assertEquals(0,restored.journey.stats.answered)
                 assertEquals(Progress(1,11),restored.progress["CCE_1/1/read"])
                 val store = AudioStore(dir,mapOf(id to digest)) { error("Network used during upgrade") }
                 assertArrayEquals(bytes,runBlocking { store.load(id) })
