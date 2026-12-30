@@ -30,10 +30,18 @@ data class Lesson(
     val title: String, val goal: String, val steps: List<Step>,
     val track: String? = null, val table: List<String>? = null
 )
+data class Book(
+    val number: Int, val title: String, val url: String, val focus: String,
+    val scenes: Map<String,String>
+) {
+    // Earlier first-novel citations include a glossary outside the publisher sample.
+    fun includes(term: Term) = term.id in scenes || (number == 1 && term.url == "https://dunenovels.com/dune/")
+}
+
 data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
     val credits: String, val category: String, val audio: Map<String,String>,
-    val reference: List<Term>, val audioBytes: Long
+    val reference: List<Term>, val audioBytes: Long, val books: List<Book>
 ) {
     val spoken get() = items.filterNot { it.isGrammar }
     fun dictionary() = spoken.map {
@@ -49,6 +57,7 @@ data class Term(
     val location: String, val url: String, val note: String, val stress: String?, val clip: String?
 ) {
     val isLesson get() = !id.startsWith("ref_")
+    val isBook get() = category == "Literary" || category == "Fremen" || category == "Novel"
     val isDialogue get() = url.contains("/walla/") || url.contains("/battlecries.pdf")
     val label get() = when {
         category == "Grammar" -> "Grammar · written"
@@ -56,32 +65,40 @@ data class Term(
         isDialogue && !isLesson -> "Film · dialogue"
         isLesson -> "Film · lesson"
         category == "Film" -> "Film · word"
+        category == "Novel" -> "Novel vocabulary"
         category == "Literary" -> "Literary Chakobsa"
         else -> "Fremen terminology"
     }
 }
 
-val collections = listOf("All","Film","Lessons","Dialogue","Grammar","Literary","Fremen")
+val collections = listOf("All","Film","Books","Lessons","Dialogue","Grammar","Literary","Fremen")
 
 // A relaxed lookup must never relax the spelling rules for scored answers.
 private fun lookupKey(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
     .lowercase(Locale.ROOT).filter(Char::isLetterOrDigit)
 
-fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null): List<Term> {
+fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null, book: Book? = null): List<Term> {
     val q = lookupKey(query)
     return asSequence().filter {
         (collection == "All" || collection == it.category || (collection == "Lessons" && it.isLesson)
-            || (collection == "Dialogue" && it.isDialogue)) &&
+            || (collection == "Dialogue" && it.isDialogue)
+            || (collection == "Books" && it.isBook && (book == null || book.includes(it)))) &&
             (saved == null || it.id in saved)
     }.mapNotNull { term ->
         val form = lookupKey(term.text)
         val meaning = lookupKey(term.meaning)
         val rank = when {
+            q.isEmpty() && collection == "Books" -> when (term.category) {
+                "Literary" -> 0
+                "Fremen" -> 1
+                else -> 2
+            }
             q.isEmpty() || form == q -> 0
             meaning == q -> 1
             form.startsWith(q) -> 2
             meaning.startsWith(q) -> 3
             q in form || q in meaning -> 4
+            term.category == "Literary" && q == "chakobsa" -> 5
             else -> return@mapNotNull null
         }
         Triple(rank,form,term)

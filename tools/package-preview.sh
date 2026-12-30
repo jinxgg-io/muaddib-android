@@ -31,9 +31,16 @@ printf '{"applicationId":"io.jinxgg.muaddib","versionCode":%s,"versionName":"%s"
 (cd apple && zip -qr "$out/MuadDib-iPad-$version.zip" MuadDib.swiftpm/Resources MuadDib.swiftpm/*.swift)
 python3 - "$out" "$version" <<'PY'
 from pathlib import Path
-import sys, zipfile
+import sys, zipfile, json
+sys.path.insert(0, "tools")
+from book_review import catalogue
 
 out, version = Path(sys.argv[1]), sys.argv[2]
+with zipfile.ZipFile(out / f'MuadDib-Book-Review-{version}.zip', 'w', compression=zipfile.ZIP_DEFLATED) as kit:
+    kit.write('tools/book_review.py', 'book_review.py')
+    kit.writestr('book_terms.json', json.dumps(catalogue(), ensure_ascii=False))
+    kit.writestr('Review-Books.cmd', Path('tools/windows/Review-Books.cmd').read_text().replace('\n', '\r\n'))
+    kit.write('docs/book-review.md', 'Readme.md')
 deploy = 'Deploy-MuadDib.cmd'
 bundles = {'Windows': ['Setup-MuadDib.cmd', deploy], 'USB-Deploy': [deploy]}
 for label, names in bundles.items():

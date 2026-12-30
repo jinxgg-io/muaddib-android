@@ -50,6 +50,7 @@ struct Term: Codable, Identifiable {
     let id, text, meaning, category, location, url, note: String
     let stress, clip: String?
     var isLesson: Bool { !id.hasPrefix("ref_") }
+    var isBook: Bool { category == "Literary" || category == "Fremen" || category == "Novel" }
     var isDialogue: Bool { url.contains("/walla/") || url.contains("/battlecries.pdf") }
     var label: String {
         if category == "Grammar" { return "Grammar · written" }
@@ -57,11 +58,12 @@ struct Term: Codable, Identifiable {
         if isDialogue && !isLesson { return "Film · dialogue" }
         if isLesson { return "Film · lesson" }
         if category == "Film" { return "Film · word" }
+        if category == "Novel" { return "Novel vocabulary" }
         return category == "Literary" ? "Literary Chakobsa" : "Fremen terminology"
     }
 }
 
-let collections = ["All","Film","Lessons","Dialogue","Grammar","Literary","Fremen"]
+let collections = ["All","Film","Books","Lessons","Dialogue","Grammar","Literary","Fremen"]
 
 // Keep forgiving dictionary search separate from scored spelling.
 private func lookupKey(_ text: String) -> String {
@@ -70,21 +72,25 @@ private func lookupKey(_ text: String) -> String {
 }
 
 extension Array where Element == Term {
-    func lookup(_ query: String, _ collection: String, saved: Set<String>? = nil) -> [Term] {
+    func lookup(_ query: String, _ collection: String, saved: Set<String>? = nil, book: Book? = nil) -> [Term] {
         let q = lookupKey(query)
         var hits: [(rank: Int, form: String, term: Term)] = []
         for term in self {
             guard collection == "All" || term.category == collection ||
                     (collection == "Lessons" && term.isLesson) ||
-                    (collection == "Dialogue" && term.isDialogue) else { continue }
+                    (collection == "Dialogue" && term.isDialogue) ||
+                    (collection == "Books" && term.isBook && (book?.includes(term) ?? true)) else { continue }
             if let saved, !saved.contains(term.id) { continue }
             let form = lookupKey(term.text), meaning = lookupKey(term.meaning)
             let rank: Int
-            if q.isEmpty || form == q { rank = 0 }
+            if q.isEmpty && collection == "Books" {
+                rank = term.category == "Literary" ? 0 : (term.category == "Fremen" ? 1 : 2)
+            } else if q.isEmpty || form == q { rank = 0 }
             else if meaning == q { rank = 1 }
             else if form.hasPrefix(q) { rank = 2 }
             else if meaning.hasPrefix(q) { rank = 3 }
             else if form.contains(q) || meaning.contains(q) { rank = 4 }
+            else if term.category == "Literary" && q == "chakobsa" { rank = 5 }
             else { continue }
             hits.append((rank, form, term))
         }
@@ -93,7 +99,19 @@ extension Array where Element == Term {
     }
 }
 
+struct Book: Codable {
+    let number: Int
+    let title, url, focus: String
+    let scenes: [String:String]
+
+    // The earlier first-novel citations include the glossary outside the sample.
+    func includes(_ term: Term) -> Bool {
+        scenes[term.id] != nil || (number == 1 && term.url == "https://dunenovels.com/dune/")
+    }
+}
+
 struct Course: Codable {
+    let books: [Book]
     let version: Int
     let credits, source, category: String
     let lessons: [Lesson]
@@ -113,11 +131,13 @@ struct Course: Codable {
     static func load(_ data: Data) throws -> Course {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
+              c.books.map(\.number) == Array(1...6),
+              c.books.allSatisfy({ !$0.scenes.isEmpty && $0.url.hasPrefix("https://www.penguinrandomhouse.com/books/") }),
               c.lessons.count >= 10, c.items.allSatisfy({ $0.reviewed }),
               Set(c.dictionary.map(\.id)).count == c.spoken.count + c.reference.count,
               c.reference.allSatisfy({ t in
                   !t.isLesson && !t.location.isEmpty && t.url.hasPrefix("https://") &&
-                  (t.category == "Film" || (["Grammar","Literary","Fremen"].contains(t.category) && t.clip == nil))
+                  (t.category == "Film" || (["Grammar","Literary","Fremen","Novel"].contains(t.category) && t.clip == nil))
               }),
               Set(c.audio.keys) == Set(c.spoken.map(\.id) + ["STILGAR_DUNE2_157"] + c.reference.compactMap(\.clip)),
               c.lessons.flatMap({ $0.steps }).filter({ $0.kind == "show" }).map(\.id) == c.items.map(\.id),

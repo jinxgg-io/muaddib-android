@@ -24,3 +24,10 @@ tests/apple/*.xcodeproj/
 *.pem
 keystore.properties
 __pycache__/
+# Private source material and local concordances
+*.epub
+*.mobi
+*.azw*
+My Clippings.txt
+MuadDib-review-*.json
+private-books/

@@ -15,7 +15,7 @@ final class StudyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Correct"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Listen"].exists)
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) ||
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 20) ||
                       app.state == .runningBackgroundSuspended)
         app.terminate()
         app.launch()

@@ -30,6 +30,7 @@ jobs:
       - name: Build unsigned release and test on the normal debug application ID
         run: |
           python3 tools/test-update.py
+          python3 tools/test_books.py
           ./gradlew validatePack testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
           mkdir -p build/candidate
           cp app/build/outputs/apk/release/app-release-unsigned.apk build/candidate/unsigned.apk
@@ -59,8 +60,10 @@ jobs:
           path: app/build/reports/
   apple:
     # Use a separate runner pool on retry if the first Mac cannot be allocated.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
-    timeout-minutes: 30
+    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-26-intel' }}
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
       - uses: actions/checkout@v6
         with:

@@ -25,6 +25,10 @@ Download audio fetches 20 phrase sheet recordings and 140 production recordings 
 
 The dialogue example uses a production reference recording. A final movie performance may differ. [Some Dune Vocab](https://dedalvs.com/work/dune-part-two/misc/some_vocab.pdf) supplies the three ungraded desert terms. The [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) and [grammar tables](https://dedalvs.com/work/dune-part-two/misc/chakobsa_tables.pdf) help check sounds and word forms.
 
+## M5.2 · Original novels
+
+The [book review guide](book-review.md) records the six publisher samples, the limits of coverage and the offline review process. Every sample citation identifies a scene by book and a stable term ID in the shared course. The original 53 book cards keep their IDs and edition references. Forty additional cards bring Books to 93. A word appearing in several novels shares a single bookmark.
+
 ## M5 dialogue and grammar
 
 The [shared course](../apple/MuadDib.swiftpm/Resources/course.json) keeps the first 20 lessons in their original order. Lessons 21–38 introduce 54 lines. Forty of these have a word order exercise. A recording documents a production reading. It does not establish that the line survived editing or that an actor delivered it this way.
@@ -33,10 +37,11 @@ The [shared course](../apple/MuadDib.swiftpm/Resources/course.json) keeps the fi
 | --- | ---: | --- |
 | Film | 663 | 116 speaking prompts, 342 word forms, 186 additional recordings and 19 written examples |
 | Grammar | 196 | 7 independent pronouns, 94 distinct noun spellings and 95 verb spellings |
-| Literary | 4 | Identified examples from the first novel |
-| Fremen | 49 | Terms from the first novel’s glossary |
+| Literary | 5 | Four first-novel examples and a name used in an explicitly identified Chakobsa exchange |
+| Fremen | 50 | First-novel glossary terms and the name Ulot |
+| Novel | 38 | Other terms explained in context without a Chakobsa attribution |
 
-The 912 entries have 889 distinct case-insensitive strings. Across Film and Grammar there are 575 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 186 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
+The 952 entries have 929 distinct case-insensitive strings. Across Film and Grammar there are 575 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 186 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
 
 ### What the dialogue index covers
 

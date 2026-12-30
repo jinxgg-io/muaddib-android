@@ -109,6 +109,7 @@ struct Guide: View {
     @State private var source: Entry?
     @State private var explore = false
     @State private var reviewCollection = "All"
+    @State private var reviewVolume = 0
     @State private var track = tracks[0]
     @State private var bookmarked = false
     @State private var flipped = false
@@ -352,7 +353,12 @@ struct Guide: View {
         Toggle("Bookmarks only",isOn: $bookmarked).onChange(of: bookmarked) { _ in card = 0; flipped = false }
         CollectionPicker(selected: $reviewCollection)
             .onChange(of: reviewCollection) { _ in card = 0; flipped = false }
-        let deck = course.dictionary.lookup("", reviewCollection, saved: bookmarked ? state.saved : nil)
+        let book = reviewCollection == "Books" ? course.books.first { $0.number == reviewVolume } : nil
+        if reviewCollection == "Books" {
+            BookPicker(books: course.books, volume: $reviewVolume)
+                .onChange(of: reviewVolume) { _ in card = 0; flipped = false }
+        }
+        let deck = course.dictionary.lookup("", reviewCollection, saved: bookmarked ? state.saved : nil, book: book)
         if deck.isEmpty { Text("Save a word in the dictionary first.") }
         else {
             let e = deck[card % deck.count]
@@ -362,6 +368,7 @@ struct Guide: View {
                 if flipped {
                     if let stress = e.stress { Text(stress).foregroundColor(sand) }
                     if !e.isLesson { Text(e.note) }
+                    if e.isBook { Text(book?.scenes[e.id] ?? e.location).foregroundColor(.secondary) }
                     if let clip = e.clip { Listen(voice: voice, id: clip) }
                 }
                 Button(flipped ? "Hide" : "Flip") { flipped.toggle() }.frame(minHeight: 48)
@@ -371,7 +378,7 @@ struct Guide: View {
     }
 
     var dictionary: some View {
-        Vocabulary(terms: course.dictionary, saved: $state.saved, voice: voice) { id in
+        Vocabulary(terms: course.dictionary, books: course.books, saved: $state.saved, voice: voice) { id in
             speak(course.entry(id))
         }
     }
@@ -404,7 +411,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.4.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.4.1").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -427,13 +434,29 @@ private struct CollectionPicker: View {
     }
 }
 
+private struct BookPicker: View {
+    let books: [Book]
+    @Binding var volume: Int
+
+    var body: some View {
+        Picker("Novel", selection: $volume) {
+            Text("All six novels").tag(0)
+            ForEach(books, id: \.number) { book in
+                Text("\(book.number) · \(book.title)").tag(book.number)
+            }
+        }.pickerStyle(.menu).frame(minHeight: 44)
+    }
+}
+
 private struct Vocabulary: View {
     let terms: [Term]
+    let books: [Book]
     @Binding var saved: Set<String>
     @ObservedObject var voice: Pronunciation
     let speak: (String) -> Void
     @State private var search = ""
     @State private var collection = "All"
+    @State private var volume = 0
     @State private var onlySaved = false
     @State private var expanded: String?
     @State private var limit = 15
@@ -445,12 +468,19 @@ private struct Vocabulary: View {
     }
 
     var body: some View {
-        let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil)
+        let book = collection == "Books" ? books.first { $0.number == volume } : nil
+        let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil, book: book)
         VStack(alignment: .leading, spacing: 14) {
             Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
             TextField("English or Chakobsa", text: $search)
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled()
             CollectionPicker(selected: $collection)
+            if collection == "Books" {
+                BookPicker(books: books, volume: $volume)
+                Text("Selected passages · partial coverage").font(.subheadline).foregroundColor(sand)
+                Text(book?.focus ?? "Explore Frank Herbert’s six novels. Literary cards identify Chakobsa in context. Fremen terms and other novel vocabulary have separate labels.")
+                    .foregroundColor(.secondary)
+            }
             HStack {
                 Text("\(hits.count) of \(terms.count) entries").foregroundColor(.secondary)
                 Spacer()
@@ -466,6 +496,7 @@ private struct Vocabulary: View {
         }
         .onChange(of: search) { _ in reset() }
         .onChange(of: collection) { _ in reset() }
+        .onChange(of: volume) { _ in reset() }
         .onChange(of: onlySaved) { _ in reset() }
     }
 
@@ -488,9 +519,19 @@ private struct Vocabulary: View {
                 if let stress = e.stress { Text(stress).foregroundColor(sand) }
                 Text(e.note)
                 if let clip = e.clip { Listen(voice: voice, id: clip) }
-                Text(e.location).font(.footnote).foregroundColor(.secondary)
-                if let url = URL(string: e.url) {
-                    Link(e.category == "Film" || e.category == "Grammar" ? "Open source PDF ↗" : "Book details ↗", destination: url)
+                if !e.isBook || e.url == "https://dunenovels.com/dune/" {
+                    Text(e.location).font(.footnote).foregroundColor(.secondary)
+                    if let url = URL(string: e.url) {
+                        Link(e.isBook ? "Book details ↗" : "Open source PDF ↗", destination: url)
+                    }
+                }
+                if e.isBook {
+                    ForEach(books, id: \.number) { book in
+                        if let scene = book.scenes[e.id], let url = URL(string: book.url) {
+                            Text(book.title + " · " + scene).font(.footnote).foregroundColor(.secondary)
+                            Link("Publisher sample · \(book.number) ↗", destination: url)
+                        }
+                    }
                 }
                 HStack {
                     if e.isLesson { Button("Speak") { speak(e.id) } }

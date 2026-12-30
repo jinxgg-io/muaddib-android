@@ -23,7 +23,7 @@ struct Tests {
         precondition(state.progress.count == 346 && state.completed == Set(c.lessons.indices))
         precondition(c.lessons.count == 50 && c.items.count == 152 && c.spoken.count == 116 && c.audio.count == 400)
         let terms = c.dictionary
-        precondition(terms.count == 912 && terms.lookup("", "Film").count == 663)
+        precondition(terms.count == 952 && terms.lookup("", "Film").count == 663)
         precondition(terms.lookup("", "Lessons").count == 116)
         precondition(terms.lookup("", "Dialogue").count == 240)
         let grammar = terms.lookup("", "Grammar")
@@ -46,7 +46,20 @@ struct Tests {
         build.advance()
         build.submit(c, assembled, 2)
         precondition(build.session.correct == true && build.due(c, 3).count == 1)
-        precondition(terms.lookup("", "Literary").count == 4 && terms.lookup("", "Fremen").count == 49)
+        precondition(terms.lookup("", "Literary").count == 5 && terms.lookup("", "Fremen").count == 50)
+        let books = terms.lookup("", "Books")
+        precondition(books.count == 93 && books.allSatisfy { $0.clip == nil && $0.stress == nil && !$0.isLesson })
+        precondition(terms.lookup("Chakobsa", "Books").map(\.id) == terms.lookup("", "Literary").map(\.id))
+        let perBook = c.books.map { terms.lookup("", "Books", book: $0).count }
+        precondition(perBook == [63,12,28,12,15,13])
+        precondition(terms.lookup("", "Books", book: c.books[2]).first?.text == "Ghanima")
+        precondition(terms.lookup("Ulot", "Books", book: c.books[3]).first?.category == "Fremen")
+        precondition(terms.lookup("Ulot", "Literary").isEmpty)
+        let spice = terms.lookup("melange", "Books", book: c.books[2]).first!
+        precondition(terms.lookup("", "Books", saved: [spice.id], book: c.books[1]).first?.id == spice.id)
+        precondition(terms.lookup("", "Books", saved: [spice.id], book: c.books[5]).isEmpty)
+        precondition(terms.lookup("Sietch", "Books", book: c.books[0]).first?.text == "Sietch")
+        precondition(terms.lookup("Ghanima", "Books", book: c.books[0]).isEmpty)
         precondition(terms.lookup("water", "Film").first?.text == "ekkeri")
         let mouse = terms.lookup("MUAD-DIB", "Fremen").first!
         precondition(mouse.text == "Muad’Dib" && mouse.clip == nil)

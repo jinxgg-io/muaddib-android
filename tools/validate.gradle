@@ -11,8 +11,18 @@ def checkCourse = { course ->
     def dialogue = { id -> id ==~ /((MISC|SC[0-9]+)_[A-Z0-9]+_DUNE2_[0-9]+[A-Z]?|GROUP_ROYALTYADR_([1-9]|1[0-7]))/ }
     def grammar = 'dune-part-two/misc/chakobsa_tables.pdf'
     assert course.audio.keySet() == (spoken*.id + 'STILGAR_DUNE2_157' + course.reference*.clip.findAll { it }).toSet()
+    assert course.books*.number == (1..6).toList()
+    assert course.books*.title.toSet().size() == 6
+    def references = course.reference.collectEntries { [(it.id):it] }
+    course.books.each { book ->
+        assert book.focus && book.title && book.scenes
+        assert book.url ==~ /https:\/\/www\.penguinrandomhouse\.com\/books\/[0-9]+\/[a-z0-9-]+\/#excerpt/
+        book.scenes.each { id, scene ->
+            assert scene && references[id]?.category in ['Literary','Fremen','Novel']
+        }
+    }
     course.reference.each { row ->
-        assert row.category in ['Film','Grammar','Literary','Fremen']
+        assert row.category in ['Film','Grammar','Literary','Fremen','Novel']
         assert row.id.startsWith("ref_${row.category.toLowerCase(Locale.ROOT)}_") ||
             (row.category == 'Film' && (row.id.startsWith('ref_dialogue_') || row.id.startsWith('ref_written_')))
         assert row.text && row.meaning && row.location && row.note
@@ -30,7 +40,12 @@ def checkCourse = { course ->
                 assert row.note.contains('final syllable')
             }
         } else {
-            assert !row.clip && !row.stress && row.url == 'https://dunenovels.com/dune/'
+            assert !row.clip && !row.stress
+            if (row.url == 'https://dunenovels.com/dune/') {
+                assert row.category in ['Literary','Fremen']
+            } else {
+                assert course.books.any { it.url == row.url && it.scenes[row.id] && row.location.endsWith(it.scenes[row.id]) }
+            }
         }
     }
     assert course.audio.values().every { it ==~ /[0-9a-f]{64}/ }

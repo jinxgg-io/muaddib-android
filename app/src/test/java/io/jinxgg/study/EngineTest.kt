@@ -15,7 +15,7 @@ class EngineTest {
 
     @Test fun dictionarySearchAndBookmarksKeepSourcesSeparate() {
         val all = course.dictionary()
-        assertEquals(912,all.size)
+        assertEquals(952,all.size)
         assertEquals(663,all.lookup("","Film").size)
         assertEquals(116,all.lookup("","Lessons").size)
         assertEquals(240,all.lookup("","Dialogue").size)
@@ -23,8 +23,8 @@ class EngineTest {
         assertTrue(all.lookup("","Grammar").all { it.clip == null })
         assertEquals("un-kairi",all.lookup("un kairi","Grammar").first().text)
         assertTrue(all.lookup("water","Grammar").any { it.text == "is-kaira" })
-        assertEquals(4,all.lookup("","Literary").size)
-        assertEquals(49,all.lookup("","Fremen").size)
+        assertEquals(5,all.lookup("","Literary").size)
+        assertEquals(50,all.lookup("","Fremen").size)
         assertEquals("ekkeri",all.lookup("water","Film").first().text)
         val mouse = all.lookup("MUAD-DIB","Fremen").single()
         assertEquals("Muad’Dib",mouse.text)
@@ -35,6 +35,26 @@ class EngineTest {
         val restored = gson.fromJson(gson.toJson(state),Study::class.java)
         assertEquals(listOf(mouse),all.lookup("","Fremen",restored.saved))
         assertEquals(state,restored)
+    }
+
+    @Test fun booksLinkScenesWithoutDuplicatingCardsOrCreatingFilmAudio() {
+        val all = course.dictionary()
+        val books = all.lookup("","Books")
+        assertEquals(93,books.size)
+        assertEquals(all.lookup("","Literary"),all.lookup("Chakobsa","Books"))
+        assertTrue(books.all { it.clip == null && it.stress == null && !it.isLesson })
+        assertEquals(92, course.books.sumOf { it.scenes.size })
+        assertEquals(listOf(63,12,28,12,15,13), course.books.map { all.lookup("","Books",book = it).size })
+        val third = course.books[2]
+        assertEquals("Ghanima",all.lookup("","Books",book = third).first().text)
+        assertEquals("Fremen",all.lookup("Ulot","Books",book = course.books[3]).single().category)
+        assertTrue(all.lookup("Ulot","Literary").isEmpty())
+        val spice = all.lookup("melange","Books",book = third).single()
+        assertEquals(listOf(spice),all.lookup("","Books",setOf(spice.id),course.books[1]))
+        assertTrue(all.lookup("","Books",setOf(spice.id),course.books.last()).isEmpty())
+        assertEquals("Sietch",all.lookup("Sietch","Books",book = course.books[0]).first().text)
+        assertTrue(all.lookup("Ghanima","Books",book = course.books.first()).isEmpty())
+        assertEquals(books.map { it.id }.toSet(), course.books.flatMap { all.lookup("","Books",book = it) }.map { it.id }.toSet())
     }
 
     @Test fun productionIndexMatchesTheShippedCatalogue() {
