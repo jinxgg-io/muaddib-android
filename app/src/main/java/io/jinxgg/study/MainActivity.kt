@@ -106,7 +106,8 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(),contentAlignment = Alignment.TopCenter) {
             key(page,article,if (page == 0) r?.index else null, r?.lesson) {
-                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                val scroll = rememberScrollState()
+                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal = 20.dp).padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,7 +191,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             Flashcards(course,study)
                         }
                         page == 4 -> Speaking(course,phrase) { phrase = it }
-                        page == 3 -> Dictionary(course,study,update,::speak,::link)
+                        page == 3 -> Dictionary(course,study,update,::speak,::link,scroll)
                         r != null && r.step != null -> Encounter(course,study,update,::speak) { source = it }
                         else -> {
                             Dunes()
@@ -362,7 +363,10 @@ fun Flashcards(course: Course, study: Study) {
 }
 
 @Composable
-fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (String) -> Unit, link: (String) -> Unit) {
+fun Dictionary(
+    course: Course, study: Study, update: (Study) -> Unit,
+    speak: (String) -> Unit, link: (String) -> Unit, scroll: ScrollState
+) {
     var search by rememberSaveable { mutableStateOf("") }
     var collection by rememberSaveable { mutableStateOf("All") }
     var onlySaved by rememberSaveable { mutableStateOf(false) }
@@ -370,6 +374,8 @@ fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (St
     val book = course.books.getOrNull(volume - 1).takeIf { collection == "Books" }
     var expanded by rememberSaveable(search,collection,onlySaved,volume) { mutableStateOf<String?>(null) }
     var limit by rememberSaveable(search,collection,onlySaved,volume) { mutableIntStateOf(15) }
+    // A previous result can be far below the collection controls after a new search.
+    LaunchedEffect(search, collection, onlySaved, volume) { scroll.scrollTo(0) }
     val terms = remember(course) { course.dictionary() }
     val results = remember(terms,search,collection,onlySaved,study.saved,book) {
         terms.lookup(search,collection,if (onlySaved) study.saved else null,book)
