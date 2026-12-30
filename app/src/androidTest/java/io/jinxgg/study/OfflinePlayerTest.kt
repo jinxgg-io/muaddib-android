@@ -30,7 +30,7 @@ class OfflinePlayerTest {
         file.writeBytes(wav)
         lateinit var voice: Pronunciation
         test.runOnMainSync {
-            voice = Pronunciation(context, Course(emptyList(),emptyList(),"","","", mapOf(id to sha)))
+            voice = Pronunciation(context, Course(emptyList(),emptyList(),"","","", mapOf(id to sha), emptyList(), wav.size.toLong()))
         }
         try {
             for (speed in listOf(1f, 0.75f)) {

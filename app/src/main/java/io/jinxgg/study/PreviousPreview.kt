@@ -31,7 +31,7 @@ internal fun PreviousPreview(course: Course, study: Study, today: Long, update: 
                 Text("Check your old app and mark finished lessons here. New reviews start tomorrow. Past scores and review dates stay in the old app.")
                 Spacer(Modifier.height(16.dp))
                 Label("Completed lessons")
-                course.lessons.forEachIndexed { i, lesson ->
+                course.lessons.take(10).forEachIndexed { i, lesson ->
                     if (i !in study.completed) {
                         Option(lesson.title, i in lessons) {
                             lessons = if (it) lessons + i else lessons.filterNot { index -> index == i }.toIntArray()
@@ -42,14 +42,14 @@ internal fun PreviousPreview(course: Course, study: Study, today: Long, update: 
                     Text(if (expand) "Hide bookmarks" else "Add bookmarks (${bookmarks.size})")
                 }
                 if (expand) {
-                    course.items.filterNot { it.id in study.saved }.forEach { entry ->
+                    course.items.take(32).filterNot { it.id in study.saved }.forEach { entry ->
                         Option(entry.text, entry.id in bookmarks) {
                             bookmarks = if (it) bookmarks + entry.id else bookmarks.filterNot { id -> id == entry.id }.toTypedArray()
                         }
                     }
                 }
                 if (canDownload) {
-                    Option("Download missing audio from dedalvs.com (up to 3.4 MB)",audio) { audio = it }
+                    Option("Download missing audio from dedalvs.com (about ${course.audioBytes / 1000000} MB total)",audio) { audio = it }
                     Text("See download progress in Speak.",color = Mist)
                 }
             }

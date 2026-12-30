@@ -22,10 +22,54 @@ data class Entry(
 data class Lesson(val title: String, val goal: String, val steps: List<Step>)
 data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
-    val credits: String, val category: String, val audio: Map<String,String>
+    val credits: String, val category: String, val audio: Map<String,String>,
+    val reference: List<Term>, val audioBytes: Long
 ) {
+    fun dictionary() = items.map {
+        Term(it.id,it.text,it.meaning,"Film",it.credits(this) + " · " + it.id,
+            it.source(this),it.usage,it.stress,it.id)
+    } + reference
     fun entry(id: String) = items.first { it.id == id }
     fun templates() = lessons.flatMap { it.steps }.filter { it.kind != "show" }
+}
+
+data class Term(
+    val id: String, val text: String, val meaning: String, val category: String,
+    val location: String, val url: String, val note: String, val stress: String?, val clip: String?
+) {
+    val isLesson get() = !id.startsWith("ref_")
+    val label get() = when {
+        isLesson -> "Film · lesson"
+        category == "Film" -> "Film · word"
+        category == "Literary" -> "Literary Chakobsa"
+        else -> "Fremen terminology"
+    }
+}
+
+val collections = listOf("All","Film","Lessons","Literary","Fremen")
+
+// A relaxed lookup must never relax the spelling rules for scored answers.
+private fun lookupKey(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
+    .lowercase(Locale.ROOT).filter(Char::isLetterOrDigit)
+
+fun List<Term>.lookup(query: String, collection: String, saved: Set<String>? = null): List<Term> {
+    val q = lookupKey(query)
+    return asSequence().filter {
+        (collection == "All" || collection == it.category || (collection == "Lessons" && it.isLesson)) &&
+            (saved == null || it.id in saved)
+    }.mapNotNull { term ->
+        val form = lookupKey(term.text)
+        val meaning = lookupKey(term.meaning)
+        val rank = when {
+            q.isEmpty() || form == q -> 0
+            meaning == q -> 1
+            form.startsWith(q) -> 2
+            meaning.startsWith(q) -> 3
+            q in form || q in meaning -> 4
+            else -> return@mapNotNull null
+        }
+        Triple(rank,form,term)
+    }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }.toList()
 }
 
 data class Step(val kind: String, val id: String, val options: List<String>? = null) {

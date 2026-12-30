@@ -154,7 +154,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.2.1",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.3.0",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
@@ -180,7 +180,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             Flashcards(course,study)
                         }
                         page == 4 -> Speaking(course,phrase) { phrase = it }
-                        page == 3 -> Dictionary(course,study,update,::speak) { source = it }
+                        page == 3 -> Dictionary(course,study,update,::speak,::link)
                         r != null && r.step != null -> Encounter(course,study,update,::speak) { source = it }
                         else -> {
                             Dunes()
@@ -277,21 +277,39 @@ fun Encounter(course: Course, study: Study, update: (Study) -> Unit, speak: (Str
 }
 
 @Composable
+private fun Collections(selected: String, select: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        collections.forEach { name ->
+            FilterChip(selected == name,{ select(name) },{ Text(name) })
+        }
+    }
+}
+
+@Composable
 fun Flashcards(course: Course, study: Study) {
     var onlySaved by rememberSaveable { mutableStateOf(false) }
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    var flip by rememberSaveable { mutableStateOf(false) }
-    val deck = course.items.filter { !onlySaved || it.id in study.saved }
+    var collection by rememberSaveable { mutableStateOf("All") }
+    var index by rememberSaveable(onlySaved,collection) { mutableIntStateOf(0) }
+    var flip by rememberSaveable(onlySaved,collection) { mutableStateOf(false) }
+    val deck = remember(course,study.saved,collection,onlySaved) {
+        course.dictionary().lookup("",collection,if (onlySaved) study.saved else null)
+    }
     Label("Flashcards   /   free practice")
-    TextButton({ onlySaved = !onlySaved; index = 0; flip = false }) {
+    Collections(collection) { collection = it }
+    TextButton({ onlySaved = !onlySaved }) {
         Text(if (onlySaved) "Show all words" else "Use bookmarks")
     }
-    if (deck.isEmpty()) Text("Save a word in the dictionary first.")
+    if (deck.isEmpty()) Text("Save a word from this collection in the dictionary first.")
     else {
         val e = deck[index % deck.size]
         Panel {
+            Label("${e.label} · ${index % deck.size + 1} / ${deck.size}")
             Heading(if (flip) e.text else e.meaning)
-            if (flip) { Text(e.stress); Listen(e.id) }
+            if (flip) {
+                e.stress?.let { Text(it,color = Sand) }
+                if (!e.isLesson) Text(e.note)
+                e.clip?.let { Listen(it) }
+            }
             Choice(if (flip) "Hide" else "Flip") { flip = !flip }
             Action("Next card") { index++; flip = false }
         }
@@ -299,27 +317,60 @@ fun Flashcards(course: Course, study: Study) {
 }
 
 @Composable
-fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (String) -> Unit, source: (String) -> Unit) {
+fun Dictionary(course: Course, study: Study, update: (Study) -> Unit, speak: (String) -> Unit, link: (String) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
+    var collection by rememberSaveable { mutableStateOf("All") }
+    var onlySaved by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable(search,collection,onlySaved) { mutableStateOf<String?>(null) }
+    var limit by rememberSaveable(search,collection,onlySaved) { mutableIntStateOf(15) }
+    val terms = remember(course) { course.dictionary() }
+    val results = remember(terms,search,collection,onlySaved,study.saved) {
+        terms.lookup(search,collection,if (onlySaved) study.saved else null)
+    }
     DisplayTitle("Dictionary")
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
-        label = { Text("English or Chakobsa") })
-    val results = course.items.filter { normal(it.text + " " + it.meaning).contains(normal(search)) }
-    if (results.isEmpty()) Text("No matching expression.")
-    results.forEach { e ->
-        Panel {
-            Heading(e.text)
-            Text(e.meaning)
-            Text(e.stress,color = Sand)
-            Listen(e.id)
-            Row {
-                TextButton({ source(e.id) }) { Text("Source") }
-                TextButton({ speak(e.id) }) { Text("Speak") }
-                val marked = e.id in study.saved
-                TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {
-                    Text(if (marked) "Remove bookmark" else "Bookmark")
+        label = { Text("English or Chakobsa") },
+        trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Close,"Clear") } })
+    Collections(collection) { collection = it }
+    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically) {
+        Text("${results.size} of ${terms.size} entries",color = Mist)
+        FilterChip(onlySaved,{ onlySaved = !onlySaved },{ Text("Bookmarks") })
+    }
+    if (results.isEmpty()) Text("No matches. Try a different collection or search.")
+    results.take(limit).forEach { e ->
+        key(e.id) {
+            val marked = e.id in study.saved
+            val open = expanded == e.id
+            Column(Modifier.fillMaxWidth().background(SurfaceInk,Round)) {
+                Row(Modifier.fillMaxWidth().clickable { expanded = if (open) null else e.id }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Label(e.label)
+                        Text(e.text,fontSize = 21.sp)
+                        Text(e.meaning,color = Mist)
+                    }
+                    if (marked) Text("★",color = Sand)
+                    Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        if (open) "Collapse" else "Details",tint = Sand)
+                }
+                if (open) {
+                    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        e.stress?.let { Text(it,color = Sand) }
+                        Text(e.note)
+                        e.clip?.let { Listen(it) }
+                        Text(e.location,color = Mist,fontSize = 13.sp)
+                        TextButton({ link(e.url) }) { Text(if (e.category == "Film") "Open source PDF ↗" else "Book details ↗") }
+                        Row {
+                            if (e.isLesson) TextButton({ speak(e.id) }) { Text("Speak") }
+                            TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {
+                                Text(if (marked) "Remove bookmark" else "Bookmark")
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+    if (limit < results.size) Choice("Show more · ${results.size-limit} remaining") { limit += 15 }
 }

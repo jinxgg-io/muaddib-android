@@ -44,5 +44,11 @@ class LessonSmokeTest {
         find("Ru cheshah")
         ui.onNodeWithText("Today").performClick()
         find("Chivrassha")
+        ui.onNodeWithText("Dictionary").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("water")
+        find("ekkeri").performClick()
+        find("Open source PDF ↗").assertHasClickAction()
+        find("Bookmark").performClick()
+        find("Remove bookmark").assertIsDisplayed()
     }
 }

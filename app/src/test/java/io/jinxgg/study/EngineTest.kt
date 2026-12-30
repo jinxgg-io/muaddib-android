@@ -13,9 +13,49 @@ class EngineTest {
     private val key = a.key(course.entry(a.id))
     private fun typing() = Study(run = Run(0,listOf(a,b)))
 
+    @Test fun dictionarySearchAndBookmarksKeepSourcesSeparate() {
+        val all = course.dictionary()
+        assertEquals(457,all.size)
+        assertEquals(404,all.lookup("","Film").size)
+        assertEquals(62,all.lookup("","Lessons").size)
+        assertEquals(4,all.lookup("","Literary").size)
+        assertEquals(49,all.lookup("","Fremen").size)
+        assertEquals("ekkeri",all.lookup("water","Film").first().text)
+        val mouse = all.lookup("MUAD-DIB","Fremen").single()
+        assertEquals("Muad’Dib",mouse.text)
+        assertNull(mouse.clip)
+        assertTrue(all.lookup("","Literary").none { it.isLesson || it.clip != null })
+        course.audio.keys.forEach { audioUrl(it) }
+        val state = Study(saved = setOf("CCE_1",mouse.id)).start(course,0,9)
+        val restored = gson.fromJson(gson.toJson(state),Study::class.java)
+        assertEquals(listOf(mouse),all.lookup("","Fremen",restored.saved))
+        assertEquals(state,restored)
+    }
+
+    @Test fun productionIndexMatchesTheShippedCatalogue() {
+        val rows = File("../docs/film-index.csv").readLines().drop(1).map { it.split(',') }
+        assertEquals(207,rows.size)
+        val index = rows.associateBy { it[2] }
+        assertEquals(rows.size,index.size)
+        val forms = course.reference.filter { it.clip != null }.groupingBy { it.clip }.eachCount()
+        val lessons = course.lessons.flatMapIndexed { i, lesson ->
+            lesson.steps.map { it.id to (i+1).toString() }
+        }.toMap()
+        for ((id,row) in index) {
+            assertEquals(lessons[id] ?: "",row[3])
+            assertEquals(forms[id] ?: 0,row[4].toInt())
+            assertEquals(if (id == DialogueClip) "1" else "0",row[5])
+        }
+        for (term in course.dictionary().filter { it.clip?.startsWith("CCE_") == false }) {
+            val row = index.getValue(term.clip!!)
+            assertTrue(term.url.endsWith("#page=" + row[1]))
+            assertEquals(if (row[2].contains("_DUNE2_")) "2" else "1",row[0])
+        }
+    }
+
     @Test fun creatorAudioOnly() {
-        assertEquals(32, course.items.size)
-        assertEquals(33,course.audio.size)
+        assertEquals(62, course.items.size)
+        assertEquals(160,course.audio.size)
         course.items.forEach {
             val base = when {
                 it.page == null -> "dune-part-two/misc"
@@ -100,7 +140,7 @@ class EngineTest {
             }
         }
         assertEquals(course.lessons.indices.toSet(),s.completed)
-        assertEquals(66,s.progress.size)
+        assertEquals(126,s.progress.size)
         assertTrue(s.progress.values.all { it == Progress(2,6) })
     }
 }

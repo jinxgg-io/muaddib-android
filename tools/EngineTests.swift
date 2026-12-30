@@ -20,8 +20,18 @@ struct Tests {
                 state.advance()
             }
         }
-        precondition(state.progress.count == 66 && state.completed == Set(c.lessons.indices))
-        precondition(c.items.count == 32 && c.audio.count == 33)
+        precondition(state.progress.count == 126 && state.completed == Set(c.lessons.indices))
+        precondition(c.items.count == 62 && c.audio.count == 160)
+        let terms = c.dictionary
+        precondition(terms.count == 457 && terms.lookup("", "Film").count == 404)
+        precondition(terms.lookup("", "Lessons").count == 62)
+        precondition(terms.lookup("", "Literary").count == 4 && terms.lookup("", "Fremen").count == 49)
+        precondition(terms.lookup("water", "Film").first?.text == "ekkeri")
+        let mouse = terms.lookup("MUAD-DIB", "Fremen").first!
+        precondition(mouse.text == "Muad’Dib" && mouse.clip == nil)
+        state.saved = ["CCE_1",mouse.id]
+        let restored = try JSONDecoder().decode(Study.self, from: JSONEncoder().encode(state))
+        precondition(terms.lookup("", "Fremen", saved: restored.saved).map(\.id) == [mouse.id])
         precondition(c.entry("STILGAR_DUNE_17").source(c).hasSuffix("dune_dialogue.pdf#page=8"))
         precondition(c.entry("ALIA_DUNE2_161").source(c).hasSuffix("dune2_dialogue.pdf#page=38"))
         precondition(state.progress.values.allSatisfy { $0.due == 6 && $0.stage == 2 })

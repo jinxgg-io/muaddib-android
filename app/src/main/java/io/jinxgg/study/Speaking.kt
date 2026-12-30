@@ -167,11 +167,11 @@ internal fun Speaking(course: Course, index: Int, move: (Int) -> Unit) {
             Text(if (index == course.items.lastIndex) "Start over" else "Next phrase")
         }
     }
-    OfflinePanel(course.audio.size)
+    OfflinePanel(course.audio.size,course.audioBytes)
 }
 
 @Composable
-private fun OfflinePanel(count: Int) {
+private fun OfflinePanel(count: Int, bytes: Long) {
     val voice = LocalVoice.current
     var confirm by remember { mutableStateOf(false) }
     val n = voice.saved.size
@@ -179,7 +179,7 @@ private fun OfflinePanel(count: Int) {
         Label("Offline audio")
         Text(if (n == count) "Ready offline · $n recordings" else "$n of $count recordings saved")
         LinearProgressIndicator(progress = { n.toFloat()/count }, modifier = Modifier.fillMaxWidth())
-        if (n != count) Text("Save the reference voices from dedalvs.com for all lessons and Explore. About 3.4 MB.", color = Mist)
+        if (n != count) Text("Save missing clips from dedalvs.com for lessons, dictionary examples and Explore. About ${bytes / 1000000} MB in total.", color = Mist)
         voice.message?.let { Text(it, color = Sand) }
         when {
             voice.syncing -> Choice("Pause download") { voice.pauseDownload() }

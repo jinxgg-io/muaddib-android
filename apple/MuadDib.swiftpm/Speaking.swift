@@ -84,7 +84,7 @@ struct Speaking: View {
             Text(n == count ? "Ready offline · \(n) recordings" : "\(n) of \(count) recordings saved")
             ProgressView(value: Double(n), total: Double(count))
             if n < count {
-                Text("Save the reference voices from dedalvs.com for all lessons and Explore. About 3.4 MB.")
+                Text("Save missing clips from dedalvs.com for lessons, dictionary examples and Explore. About \(course.audioBytes / 1000000) MB in total.")
                     .foregroundColor(.secondary)
             }
             if let status = voice.status { Text(status).foregroundColor(sand) }

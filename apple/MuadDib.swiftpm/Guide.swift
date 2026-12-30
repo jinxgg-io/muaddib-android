@@ -108,7 +108,7 @@ struct Guide: View {
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
-    @State private var search = ""
+    @State private var reviewCollection = "All"
     @State private var bookmarked = false
     @State private var flipped = false
     @State private var card = 0
@@ -174,7 +174,6 @@ struct Guide: View {
         .onChange(of: tab) { _ in voice.leave(); day = dayNumber() }
         .onChange(of: explore) { _ in voice.leave() }
         .onChange(of: session.index) { _ in voice.leave() }
-        .onChange(of: search) { _ in voice.leave() }
         .onChange(of: state) { snapshot in
             if let data = try? JSONEncoder().encode(snapshot) { UserDefaults.standard.set(data, forKey: storageKey) }
         }
@@ -312,42 +311,29 @@ struct Guide: View {
         else if due > 0 { Action("Start review") { open(-1) } }
         Text("Flashcards").font(.title2)
         Toggle("Bookmarks only",isOn: $bookmarked).onChange(of: bookmarked) { _ in card = 0; flipped = false }
-        let deck = course.items.filter { !bookmarked || state.saved.contains($0.id) }
+        CollectionPicker(selected: $reviewCollection)
+            .onChange(of: reviewCollection) { _ in card = 0; flipped = false }
+        let deck = course.dictionary.lookup("", reviewCollection, saved: bookmarked ? state.saved : nil)
         if deck.isEmpty { Text("Save a word in the dictionary first.") }
         else {
             let e = deck[card % deck.count]
             VStack(alignment: .leading,spacing: 16) {
+                Text("\(e.label) · \(card % deck.count + 1) / \(deck.count)").foregroundColor(sand)
                 Text(flipped ? e.text : e.meaning).heading()
-                if flipped { Text(e.stress); Listen(voice: voice, id: e.id) }
+                if flipped {
+                    if let stress = e.stress { Text(stress).foregroundColor(sand) }
+                    if !e.isLesson { Text(e.note) }
+                    if let clip = e.clip { Listen(voice: voice, id: clip) }
+                }
                 Button(flipped ? "Hide" : "Flip") { flipped.toggle() }.frame(minHeight: 48)
                 Action("Next card") { flipped = false; card += 1 }
             }.card()
         }
     }
 
-    @ViewBuilder var dictionary: some View {
-        Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
-        TextField("English or Chakobsa",text: $search).textFieldStyle(.roundedBorder).autocorrectionDisabled()
-        let hits = course.items.filter {
-            search.isEmpty || normalized($0.text + $0.meaning).contains(normalized(search))
-        }
-        if hits.isEmpty { Text("No matching expression.") }
-        ForEach(hits) { e in
-            VStack(alignment: .leading,spacing: 10) {
-                Text(e.text).heading()
-                Text(e.meaning)
-                Text(e.stress).foregroundColor(sand)
-                Listen(voice: voice, id: e.id)
-                HStack {
-                    Button("Source") { source = e }
-                    Button("Speak") { speak(e) }
-                    Spacer()
-                    Button(state.saved.contains(e.id) ? "Remove bookmark" : "Bookmark") {
-                        if state.saved.contains(e.id) { state.saved.remove(e.id) }
-                        else { state.saved.insert(e.id) }
-                    }
-                }.frame(minHeight: 48)
-            }.card()
+    var dictionary: some View {
+        Vocabulary(terms: course.dictionary, saved: $state.saved, voice: voice) { id in
+            speak(course.entry(id))
         }
     }
 
@@ -379,9 +365,96 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.2.1").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.3.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
+    }
+}
+
+private struct CollectionPicker: View {
+    @Binding var selected: String
+    var body: some View {
+        Picker("Collection", selection: $selected) {
+            ForEach(collections, id: \.self) { name in Text(name).tag(name) }
+        }.pickerStyle(.segmented)
+    }
+}
+
+private struct Vocabulary: View {
+    let terms: [Term]
+    @Binding var saved: Set<String>
+    @ObservedObject var voice: Pronunciation
+    let speak: (String) -> Void
+    @State private var search = ""
+    @State private var collection = "All"
+    @State private var onlySaved = false
+    @State private var expanded: String?
+    @State private var limit = 15
+
+    private func reset() {
+        expanded = nil
+        limit = 15
+        voice.leave()
+    }
+
+    var body: some View {
+        let hits = terms.lookup(search, collection, saved: onlySaved ? saved : nil)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("DICTIONARY").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
+            TextField("English or Chakobsa", text: $search)
+                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+            CollectionPicker(selected: $collection)
+            HStack {
+                Text("\(hits.count) of \(terms.count) entries").foregroundColor(.secondary)
+                Spacer()
+                Toggle("Bookmarks", isOn: $onlySaved).fixedSize()
+            }
+            if hits.isEmpty { Text("No matches. Try a different collection or search.") }
+            ForEach(Array(hits.prefix(limit))) { e in
+                row(e)
+            }
+            if limit < hits.count {
+                Action("Show more · \(hits.count - limit) remaining") { limit += 15 }
+            }
+        }
+        .onChange(of: search) { _ in reset() }
+        .onChange(of: collection) { _ in reset() }
+        .onChange(of: onlySaved) { _ in reset() }
+    }
+
+    private func row(_ e: Term) -> some View {
+        let open = expanded == e.id
+        return VStack(alignment: .leading, spacing: 10) {
+            Button { expanded = open ? nil : e.id } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(e.label.uppercased()).font(.caption).foregroundColor(sand)
+                        Text(e.text).font(.title2)
+                        Text(e.meaning).foregroundColor(.secondary)
+                    }.multilineTextAlignment(.leading)
+                    Spacer()
+                    if saved.contains(e.id) { Image(systemName: "star.fill").foregroundColor(sand) }
+                    Image(systemName: open ? "chevron.up" : "chevron.down")
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if open {
+                if let stress = e.stress { Text(stress).foregroundColor(sand) }
+                Text(e.note)
+                if let clip = e.clip { Listen(voice: voice, id: clip) }
+                Text(e.location).font(.footnote).foregroundColor(.secondary)
+                if let url = URL(string: e.url) {
+                    Link(e.category == "Film" ? "Open source PDF ↗" : "Book details ↗", destination: url)
+                }
+                HStack {
+                    if e.isLesson { Button("Speak") { speak(e.id) } }
+                    Spacer()
+                    Button(saved.contains(e.id) ? "Remove bookmark" : "Bookmark") {
+                        if saved.contains(e.id) { saved.remove(e.id) }
+                        else { saved.insert(e.id) }
+                    }
+                }.frame(minHeight: 48)
+            }
+        }.card()
     }
 }

@@ -12,8 +12,8 @@ internal const val DialogueClip = "STILGAR_DUNE2_157"
 internal fun audioUrl(id: String): String {
     val folder = when {
         id.matches(Regex("CCE_([1-9]|1[0-9]|20)")) -> "dune-part-two/misc"
-        id.matches(Regex("[A-Z]+_DUNE_[0-9]+[A-Z]?")) -> "dune"
-        id.matches(Regex("[A-Z]+_DUNE2_[0-9]+[A-Z]?")) -> "dune-part-two"
+        id.matches(Regex("[A-Z][A-Z0-9]*_DUNE_[0-9]+[A-Z]?")) -> "dune"
+        id.matches(Regex("[A-Z][A-Z0-9]*_DUNE2_[0-9]+[A-Z]?")) -> "dune-part-two"
         else -> error("Unknown recording")
     }
     return "https://dedalvs.com/work/$folder/audio/$id.mp3"

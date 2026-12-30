@@ -2,15 +2,15 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. Android and iPad share 32 spoken expressions across 10 lessons. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+An independent fan project for studying film Chakobsa. Android and iPad share a dictionary of 457 entries and a speaking course with 62 expressions across 20 lessons. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
 ## Speak and compare
 
-1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 3.4 MB. Wait for **Ready offline · 33 recordings**. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
+1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 30 MB. Wait for **Ready offline · 160 recordings**. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
 2. Select a lesson, or jump straight from a lesson card with **Practise speaking**. The Dictionary also has a speaking shortcut for each expression. Your written lesson stays in place.
 3. Listen at normal speed, then at 0.75×. Try **From memory** to respond to the English cue before revealing the text. Capitals in the phonetic line mark stress.
 4. Tap **Record**. If prompted, allow microphone access, then tap Record again when ready. **Stop recording** ends the take early. The limit is 12 seconds. **Play mine** plays your own voice. **Compare both** plays the reference, pauses, then plays your take.
-5. Listen for vowel length, repeated consonants and stressed syllables. Record again, delete the take or move to the next phrase. Spoken practice is self-assessed and leaves the 66 scored reading, recall and stress skills unchanged.
+5. Listen for vowel length, repeated consonants and stressed syllables. Record again, delete the take or move to the next phrase. Spoken practice is self-assessed and leaves the 126 scored reading, recall and stress skills unchanged.
 
 ## Privacy and offline use
 
@@ -23,6 +23,9 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 - Lessons 1–3 cover greetings, politeness and answering questions.
 - Lessons 4–6 cover greetings throughout the day, asking how someone is and asking for a repeat.
 - Lessons 7–10 use short production lines to welcome a visitor, share the watch, stay or leave and talk about a young worm.
+- Lessons 11–20 cover directions, encounters, questions, reports, disagreement, disputes, names, rituals, beliefs and the future of Dune.
+- **Dictionary** includes 342 film word forms alongside the 62 lesson entries. The 4 literary examples and 49 terms from the first novel have separate filters. **Lessons** is a subset of **Film**. A word can have different entries in the film and book collections.
+- Try **water**, then tap **ekkeri**. The card gives the stress, its position in a recorded line and a link to the production PDF. Save it with **Bookmark** and practise with **Review → Bookmarks**. On Android select **Use bookmarks**. Search ignores punctuation and spacing. Typed exercises still check spelling.
 - **Explore** links the affirmative from lesson 3 to a longer production example. **Review** offers scheduled practice, flashcards and a bookmarks filter.
 
 ## Android 8 and later
@@ -33,7 +36,7 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 
 **Install from Windows 11 over USB.** Extract the USB deployment ZIP from a [release](https://github.com/jinxgg-io/muaddib-android/releases) starting with v0.2.1 or use the new [Deploy-MuadDib.cmd](tools/windows/Deploy-MuadDib.cmd). Connect one unlocked phone with USB debugging enabled and run the script.
 
-**Repository owner** — Before publishing v0.2.1 run [Enable-Updates.cmd](tools/windows/Enable-Updates.cmd) once on your Windows PC. See [setting up releases](docs/previews.md#one-time-signing-setup-for-jinxgg-io) for key custody and recovery.
+The repository owner has already configured signing. Keep the existing key for future updates. See [key custody and recovery](docs/previews.md#one-time-signing-setup-for-jinxgg-io).
 
 ### Build from source
 
@@ -82,7 +85,7 @@ The two engines use the same exercise definitions. Keep intervals and scoring te
 
 ## Sources and scope
 
-The first 20 expressions are sourced from David J. Peterson and Jessie Sams’ [phrase guide](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf). Twelve more use production dialogue. See the [source notes](docs/language-sources.md) for recording IDs, page numbers and how the books relate to the course. The review flag records a source comparison by Codex. It does not imply creator endorsement, human linguistic review or a redistribution licence. No recordings or film soundtrack are packaged.
+The first 20 expressions are sourced from David J. Peterson and Jessie Sams’ [phrase guide](https://dedalvs.com/work/dune-part-two/misc/common_chakobsa_expressions.pdf). The other 42 use production dialogue. See the [source notes](docs/language-sources.md) for recording IDs, page numbers and how the books relate to the course. The review flag records a source comparison by Codex. It does not imply creator endorsement, human linguistic review or a redistribution licence. No recordings or film soundtrack are packaged.
 
 Explore links to [Classic FM reporting](https://www.classicfm.com/composers/zimmer/dune-3-chant-lyrics-explained-lsd/) and [community discussion](https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/). No speculative translations enter the course.
 

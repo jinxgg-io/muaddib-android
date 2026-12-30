@@ -35,18 +35,74 @@ struct Lesson: Codable {
     let steps: [Step]
 }
 
+struct Term: Codable, Identifiable {
+    let id, text, meaning, category, location, url, note: String
+    let stress, clip: String?
+    var isLesson: Bool { !id.hasPrefix("ref_") }
+    var label: String {
+        if isLesson { return "Film · lesson" }
+        if category == "Film" { return "Film · word" }
+        return category == "Literary" ? "Literary Chakobsa" : "Fremen terminology"
+    }
+}
+
+let collections = ["All","Film","Lessons","Literary","Fremen"]
+
+// Keep forgiving dictionary search separate from scored spelling.
+private func lookupKey(_ text: String) -> String {
+    text.folding(options: [.diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        .lowercased().filter { $0.isLetter || $0.isNumber }
+}
+
+extension Array where Element == Term {
+    func lookup(_ query: String, _ collection: String, saved: Set<String>? = nil) -> [Term] {
+        let q = lookupKey(query)
+        var hits: [(rank: Int, form: String, term: Term)] = []
+        for term in self {
+            guard collection == "All" || term.category == collection ||
+                    (collection == "Lessons" && term.isLesson) else { continue }
+            if let saved, !saved.contains(term.id) { continue }
+            let form = lookupKey(term.text), meaning = lookupKey(term.meaning)
+            let rank: Int
+            if q.isEmpty || form == q { rank = 0 }
+            else if meaning == q { rank = 1 }
+            else if form.hasPrefix(q) { rank = 2 }
+            else if meaning.hasPrefix(q) { rank = 3 }
+            else if form.contains(q) || meaning.contains(q) { rank = 4 }
+            else { continue }
+            hits.append((rank, form, term))
+        }
+        hits.sort { a, b in a.rank == b.rank ? a.form < b.form : a.rank < b.rank }
+        return hits.map { $0.term }
+    }
+}
+
 struct Course: Codable {
     let version: Int
     let credits, source, category: String
     let lessons: [Lesson]
     let items: [Entry]
     let audio: [String:String]
+    let audioBytes: Int
+    let reference: [Term]
+    var dictionary: [Term] {
+        items.map { e in
+            Term(id: e.id, text: e.text, meaning: e.meaning, category: "Film",
+                 location: e.credits(self) + " · " + e.id, url: e.source(self),
+                 note: e.usage, stress: e.stress, clip: e.id)
+        } + reference
+    }
     func entry(_ id: String) -> Entry { items.first { $0.id == id }! }
     static func load(_ data: Data) throws -> Course {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
               c.lessons.count >= 10, c.items.allSatisfy({ $0.reviewed }),
-              Set(c.audio.keys) == Set(c.items.map(\.id) + ["STILGAR_DUNE2_157"]),
+              Set(c.dictionary.map(\.id)).count == c.items.count + c.reference.count,
+              c.reference.allSatisfy({ t in
+                  !t.isLesson && !t.location.isEmpty && t.url.hasPrefix("https://") &&
+                  (t.category == "Film" || (["Literary","Fremen"].contains(t.category) && t.clip == nil))
+              }),
+              Set(c.audio.keys) == Set(c.items.map(\.id) + ["STILGAR_DUNE2_157"] + c.reference.compactMap(\.clip)),
               c.lessons.flatMap({ $0.steps }).filter({ $0.kind == "show" }).map(\.id) == c.items.map(\.id),
               c.lessons.flatMap({ $0.steps }).allSatisfy({ s in
                   c.items.contains { $0.id == s.id }

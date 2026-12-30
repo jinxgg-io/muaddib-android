@@ -28,7 +28,7 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     private let temp = FileManager.default.temporaryDirectory.appendingPathComponent("MuadDib-Take.m4a")
 
     init(course: Course) {
-        ids = course.items.map(\.id) + [dialogueClip]
+        ids = course.audio.keys.sorted()
         store = AudioStore(hashes: course.audio)
         super.init()
         try? FileManager.default.removeItem(at: temp)

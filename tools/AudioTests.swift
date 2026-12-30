@@ -30,6 +30,8 @@ struct AudioTests {
         for id in ["CCE_21","../CCE_1","CCE_0","//example.com"] {
             precondition((try? AudioStore.source(id)) == nil)
         }
+        let numbered = try AudioStore.source("FREMEN2_DUNE_43")
+        precondition(numbered.path.hasSuffix("/dune/audio/FREMEN2_DUNE_43.mp3"))
         let phrase = try AudioStore.source("CCE_1")
         let partOne = try AudioStore.source("STILGAR_DUNE_2")
         let partTwo = try AudioStore.source("ALIA_DUNE2_161")
