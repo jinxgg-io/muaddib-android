@@ -110,6 +110,7 @@ struct Guide: View {
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
+    @State private var tutor: TutorPage?
     @State private var talk = false
     @State private var showStats = false
     @State private var reviewCollection = "All"
@@ -201,6 +202,10 @@ struct Guide: View {
             }.padding(28).presentationDetents([.medium,.large])
         }
         .sheet(isPresented: $explore) { article }
+        .sheet(item: $tutor) { page in
+            TutorView(course: course, study: $state, voice: voice, mode: page.mode)
+        }
+        .onChange(of: tutor) { _ in voice.leave() }
         .sheet(isPresented: $talk) {
             Conversations(course: course, study: $state, voice: voice, today: day, showStats: $showStats) { id,asWord in
                 talk = false
@@ -233,6 +238,7 @@ struct Guide: View {
     }
 
     @ViewBuilder var today: some View {
+        Button("Daily plan") { tutor = TutorPage(mode: "hub") }.buttonStyle(.bordered)
         if let s = session.step {
             let e = course.entry(s.id)
             if session.index == 0 && s.kind == "show" { Dunes() }
@@ -366,7 +372,10 @@ struct Guide: View {
     @ViewBuilder var learn: some View {
         Dunes()
         Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
-        Button("Conversations") { showStats = false; talk = true }.buttonStyle(.bordered)
+        HStack {
+            Button("Conversation tutor") { tutor = TutorPage(mode: "topics") }
+            Button("Conversations") { showStats = false; talk = true }
+        }.buttonStyle(.bordered)
         Picker("Track", selection: $track) {
             ForEach(tracks, id: \.self) { name in Text(name).tag(name) }
         }.pickerStyle(.segmented)
@@ -481,7 +490,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.7.1").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.8.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -944,6 +953,7 @@ private struct ExpandedLibrary: View {
                 if let url = URL(string: s.url) { Link("Source ↗",destination: url) }
                 if let sample = s.sample, let url = URL(string: sample) {
                     Text("Publisher excerpt").foregroundColor(sand)
+                    if s.excerpt.isEmpty { Text("No matching terms in this sample") }
                     ForEach(s.excerpt, id: \.self) { word in Button(word) { lookup(word) } }
                     Link("Publisher ↗",destination: url)
                 }

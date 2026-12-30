@@ -74,6 +74,17 @@ struct Speaking: View {
                     }
                 }
             }.accessibilityIdentifier("vowelFocusMenu").frame(minHeight: 44)
+            Menu("Consonant timing · experimental") {
+                ForEach(course.timingFocus) { anchor in
+                    if let term = terms[anchor.id] {
+                        Button(term.text) {
+                            word = words.firstIndex { $0.id == anchor.id } ?? word
+                            search = ""
+                            hide = false
+                        }
+                    }
+                }
+            }.accessibilityIdentifier("timingFocusMenu").frame(minHeight: 44)
             if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let hits = Array(words.lookup(search,"Film").prefix(5))
                 if hits.isEmpty { Text("No isolated word found. Try the full Dictionary.").foregroundColor(.secondary) }
@@ -136,7 +147,12 @@ struct Speaking: View {
                 Text("Say the whole word once. Listen for “\(focus.vowel)”. Leave a short silence at each end.")
                     .foregroundColor(.secondary)
             }
-            controls(clip,sample,focus)
+            let timing = course.timingFocus.first { $0.id == term.id && mode != "Vowels" }
+            if timing != nil, !hide || show {
+                Text("Consonant timing · experimental").foregroundColor(sand)
+                Text("Listen for the dip around the doubled letters. This measures a quiet interval only.")
+            }
+            controls(clip,sample,focus,timing)
             if let warning = voice.warning { Text(warning).foregroundColor(sand) }
             if voice.failed == myVoice { Text("Couldn’t play your take. Please record again.").foregroundColor(sand) }
             Text("One private take, up to 12 seconds. Leaving this exercise or the app clears it.")
@@ -163,7 +179,7 @@ struct Speaking: View {
         }.frame(minHeight: 44)
     }
 
-    @ViewBuilder private func controls(_ id: String, _ sample: Practice, _ focus: VowelFocus?) -> some View {
+    @ViewBuilder private func controls(_ id: String, _ sample: Practice, _ focus: VowelFocus?, _ timing: TimingFocus?) -> some View {
         if voice.recording {
             Text("Recording   \(voice.seconds) / 12 s").foregroundColor(sand)
             ProgressView(value: Double(voice.seconds), total: 12)
@@ -179,7 +195,8 @@ struct Speaking: View {
                     let vowelCue = focus.flatMap { result.vowelAdvice($0) }
                     Text(vowelCue ?? result.advice(sample.durationMs,sound: mode == "Vowels" ? sound : nil)).foregroundColor(sand)
                     if mode != "Vowels" && result.warning == nil {
-                        if focus == nil, let rhythm = result.rhythm(sample) { Text(rhythm) }
+                        if let timing, let cue = result.gapAdvice(timing) { Text(cue) }
+                        if focus == nil, timing == nil, let rhythm = result.rhythm(sample) { Text(rhythm) }
                         Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.")
                             .foregroundColor(.secondary).font(.footnote)
                     }

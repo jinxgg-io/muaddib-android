@@ -47,10 +47,17 @@ internal data class ListeningRound(
 }
 
 data class VowelFocus(val id: String, val vowel: String, val holdMs: Int?)
+data class TimingFocus(val id: String, val gapMs: Int)
 internal data class SoundReport(
     val durationMs: Int, val levels: List<Int>, val vowel: String?, val warning: String?,
-    val holdMs: Int? = null
+    val holdMs: Int? = null, val gapMs: Int? = null
 ) {
+    fun gapAdvice(target: TimingFocus): String? {
+        if (warning != null) return null
+        val gap = gapMs ?: return "No single clear dip. Say the word once in a quiet room."
+        return "Quiet interval · $gap ms in your take · ${target.gapMs} ms in the example. Compare by ear."
+    }
+
     fun advice(expected: Int, sound: String? = null): String = when {
         warning != null -> warning
         sound != null && vowel == null -> "No clear vowel. Hold one steady sound for about a second."
@@ -106,7 +113,27 @@ internal object VoiceLab {
         }
         val check = listenForVowel || (focusWord && hi-lo <= 200)
         val match = if (check && warning == null) recognise(samples,rms,lo,hi,peak) else null
-        return SoundReport((hi-lo)*10,levels,match?.first,warning,match?.second)
+        val gap = if (!listenForVowel && warning == null && hi-lo <= 200) gap(rms,lo,hi,peak) else null
+        return SoundReport((hi-lo)*10,levels,match?.first,warning,match?.second,gap)
+    }
+
+    // One bounded low-energy interval, flanked by at least 40 ms of strong signal.
+    // Abstain on multiple dips. The envelope cannot identify a consonant.
+    private fun gap(rms: DoubleArray, lo: Int, hi: Int, peak: Double): Int? {
+        var before = 0
+        var remaining = (lo until hi).count { rms[it] >= .25*peak }
+        var run = 0
+        var found: Int? = null
+        for (i in lo until hi) {
+            if (rms[i] < .14*peak) { run++; continue }
+            if (run >= 3 && before >= 4 && remaining >= 4) {
+                if (found != null || run > 50) return null
+                found = run*10
+            }
+            run = 0
+            if (rms[i] >= .25*peak) { before++; remaining-- }
+        }
+        return found
     }
 
     private fun recognise(samples: DoubleArray, rms: DoubleArray, lo: Int, hi: Int, peak: Double): Pair<String,Int?>? {

@@ -23,7 +23,30 @@ def checkCourse = { course ->
     course.expanded.each { row ->
         assert row.focus && row.series && row.title && row.url.startsWith('https://')
         assert literary.containsAll(row.synopsis + row.excerpt)
-        assert row.sample ? row.sample.startsWith('https://www.penguinrandomhouse.com/books/') && row.excerpt : !row.excerpt
+        if (row.sample) {
+            assert row.sample.startsWith('https://www.penguinrandomhouse.com/books/') || row.sample.startsWith('https://us.macmillan.com/books/')
+        } else assert !row.excerpt
+    }
+    assert course.timingFocus.size() >= 5 && course.timingFocus*.id.unique().size() == course.timingFocus.size()
+    course.timingFocus.each { target ->
+        def word = prompts[target.id] ?: references[target.id]
+        assert course.practice[target.id] && word.text ==~ /[^ ]+/ && target.gapMs in 50..500
+    }
+    assert course.tutor.size() >= 8 && course.tutor*.id.toSet().size() == course.tutor.size()
+    course.tutor.each { scene ->
+        assert scene.id && scene.title && scene.setting && scene.nodes[0].picks
+        def reachable = [0] as Set
+        scene.nodes.eachWithIndex { node, index ->
+            assert index in reachable && prompts[node.partner] && node.cue
+            assert !node.picks || node.why
+            assert node.picks.collect { prompts[it.answer].text.toLowerCase(Locale.ROOT) }.unique().size() == node.picks.size()
+            node.picks.each { reply ->
+                assert prompts[reply.answer] && reply.next > index && reply.next < scene.nodes.size()
+                reachable.add(reply.next)
+            }
+            node.corrections.each { key, why -> assert prompts[key] && why && !(key in node.picks*.answer) }
+        }
+        assert scene.nodes.any { it.picks.size() > 1 }
     }
     assert course.conversations*.id.toSet().size() == course.conversations.size()
     assert course.conversations.size() >= 10

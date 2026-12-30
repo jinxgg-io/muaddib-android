@@ -68,7 +68,7 @@ The 17 master recordings support 86 additional contextual word forms. Two of tho
 
 For doubled consonants written with two letters, the [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) repeats only the first letter in ordinary spelling. The pronunciation line may write out both sounds. Other consonant mismatches remain on hold. Related spellings help with search. For example, **Qithlasha** finds **Qithlas-ha**, with the lesson spelling retained for grading.
 
-The [creator archive](https://dedalvs.com/work/) was checked on 30 December 2026. We found production guides for the first two films. We could not verify an equivalent public dialogue guide for *Dune: Part Three* or *Dune: Prophecy*. Both remain outside the scored course. The screen status for each row in this audit is unchecked.
+The [creator archive](https://dedalvs.com/work/) was checked again on 31 December 2026. We found production guides for the first two films. We could not verify an equivalent public dialogue guide for *Dune: Part Three* or *Dune: Prophecy*. Both remain outside the scored course. The screen status for each row in this audit is unchecked.
 
 ## M6 · Build
 

@@ -60,6 +60,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     var track by rememberSaveable { mutableStateOf(tracks.first()) }
     var branch by rememberSaveable { mutableStateOf("Sentences") }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var tutor by rememberSaveable { mutableStateOf("") }
     var talk by rememberSaveable { mutableStateOf(false) }
     var article by rememberSaveable { mutableStateOf(false) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,8 +100,13 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         else if (r?.step != null && (r.index > 0 || r.draft.isNotEmpty() || r.correct != null)) pending = n
         else begin(n)
     }
-    BackHandler(enabled = article || talk || page != 0) {
-        if (article) article = false else if (talk) talk = false else page = 0
+    BackHandler(enabled = article || talk || tutor.isNotEmpty() || page != 0) {
+        when {
+            article -> article = false
+            tutor.isNotEmpty() -> tutor = if (tutor == "hub") "" else "hub"
+            talk -> talk = false
+            else -> page = 0
+        }
     }
     Scaffold(
         bottomBar = {
@@ -109,6 +115,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                     val name = tabs[index]
                     NavigationBarItem(selected = page == index && !article, onClick = {
                         talk = false
+                        tutor = ""
                         page = index
                         article = false
                     }, icon = { Icon(icons[index],null) }, label = { Text(name,fontSize = 10.sp, maxLines = 1) },
@@ -118,7 +125,12 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(),contentAlignment = Alignment.TopCenter) {
-            key(page,article,talk,showStats,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
+            val turn = when (tutor) {
+                "plan" -> study.coach.plan?.index
+                "chat" -> study.coach.active?.node
+                else -> null
+            }
+            key(page,article,talk,tutor,turn,showStats,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
                 val scroll = rememberScrollState()
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -127,6 +139,9 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically) {
                         Wordmark(Modifier.weight(1f, fill = false))
                         TextButton({ article = !article }) { Text(if (article) "Close" else "Explore  ↗") }
+                    }
+                    if (page == 0 && !article && tutor.isEmpty()) {
+                        Choice("Daily plan") { tutor = "hub" }
                     }
                     when {
                         article -> {
@@ -169,8 +184,10 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.7.1",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.8.0",color = Mist)
                         }
+                        tutor.isNotEmpty() -> TutorView(course,study,today,tutor,{ tutor = it },
+                            { update(study.copy(coach = it)) },::link)
                         talk -> Conversations(course,study,today,update,showStats,{ showStats = it },
                             { id,asWord ->
                                 talk = false
@@ -180,6 +197,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
+                            Choice("Conversation tutor") { tutor = "topics" }
                             Choice("Conversations") { showStats = false; talk = true }
                             TrackPicker(track) { track = it }
                             if (track == "Foundations") PreviousPreview(course,study,today,update)

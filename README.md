@@ -4,6 +4,16 @@
 
 An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 spoken prompts, 292 word practice targets and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
+## Daily plan and offline tutor · v0.8.0
+
+- **Learn → Conversation tutor → First light** opens one of eight new situations. Answer in Chakobsa. Try *Sa fadla* and then *Cheshii*. On a second visit try *Qobiin* instead of *Cheshii*. The traveller reacts differently. Across all eight scenes there are 50 paths using 59 documented lines.
+- **Show replies** gives assistance. A hint or correction marks the eventual reply for practice. The tutor accepts the listed phrases for the current turn, ignoring case, repeated spaces and final sentence punctuation. A phrase outside that set can still be valid Chakobsa. The app cannot verify arbitrary sentences. Check the translation, explanation and linked source for each example.
+- **Today → Daily plan** selects up to five prompts from the 152 course items. Weak items come first, followed by scheduled returns, bookmarks, conversation practice and new material. Review dates in this queue are independent of your regular lesson. A miss or reveal schedules the next day. Consecutive first-try successes move the next review out by 1, 3, 7, 14 and 30 days.
+- The queue is fixed when you start. Resume on the same local date. The next day brings a new plan. The last answer completes a day, even if you revealed some answers. Earn achievements for a first conversation, first plan, perfect plan and three consecutive days. Retention is the fraction of later daily-plan attempts recalled correctly without help. First exposures and tutor hints stay outside that fraction.
+- The overview includes the last ten completed tutor conversations. They contain selected prompt IDs and help flags. An unfinished chat and the current daily plan keep their drafts on this device. Existing progress, lesson drafts, downloaded audio and the guided conversations below stay separate.
+
+Read the [release notes](releases/v0.8.0.md) and [research priorities](docs/research.md) for what still needs evidence.
+
 ## Conversations and revision
 
 Open **Learn → Conversations**. Start **At the gate**, greet the traveller and pick whether to invite them in or leave on patrol. Try both routes. Ten situations have 20 endings and 44 distinct replies. The scenarios are original practice exercises using recorded phrases. They do not reconstruct movie scenes.
@@ -13,7 +23,7 @@ Open **Learn → Conversations**. Start **At the gate**, greet the traveller and
 - **Save and close** keeps your place, including the selected route and any typed draft. The next visit resumes that activity. **End practice** returns to the list. Your regular lesson and its due dates stay in place.
 - **Review → Vocabulary mastery** opens the progress view. Expand **Show what needs practice** to inspect weak items. A new prompt shows the partner’s translation. After one unaided answer it disappears. After two, type the answer. A hint or miss resets the streak and offers choices. A correction advances the story without earning mastery. Existing typing stages seed the streak until the first attempt here.
 - Three consecutive unaided answers count as mastered. The 116 spoken prompts and 292 single-word targets overlap by 31 entries, which share progress. **Personal revision** selects up to five attempted or bookmarked prompts. **Practise five words** includes new words too. Misses and due typing come first in both. The five most recently attempted items with successful streaks move behind other eligible items. The stats measure recall, with no microphone grading.
-- **Dictionary → Expanded universe** covers 21 additional sources. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
+- **Dictionary → Expanded universe** covers 21 additional sources, including 18 publisher excerpts. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
 
 The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved work.
 
@@ -26,6 +36,8 @@ The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved wo
 5. Compare the duration and loudness bars. Try matching the pacing on another take. Listen for vowel length, repeated consonants and stressed syllables. The app keeps the 526 scheduled skills separate from speaking and listening practice.
 
 ### Try M7.1 offline
+
+Choose **Speak → Words → Consonant timing** for five words with a measurable quiet interval. Record a single word, then compare the pause in your take with the example. The app cannot identify a consonant from that interval.
 
 Choose **Speak → Words → Vowel focus · experimental → bii**. Record the whole word once. Leave a short silence on each side. Compare the estimated vowel and its steady portion with the example. For a longer phrase, try **Sa fadla** in Phrases and listen for changes in rhythm. These estimates run on the device. They never affect progress, streaks or grades. [See how the prototype works](docs/voice-practice.md#m71-prototype).
 

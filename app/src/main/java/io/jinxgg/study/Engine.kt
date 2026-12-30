@@ -47,6 +47,8 @@ data class Course(
     val spellings: Map<String,List<String>> = emptyMap(),
     val practice: Map<String,Practice> = emptyMap(),
     val listening: List<List<String>> = emptyList(),
+    val tutor: List<TutorScene> = emptyList(),
+    val timingFocus: List<TimingFocus> = emptyList(),
     val vowelFocus: List<VowelFocus> = emptyList(),
     val conversations: List<Conversation> = emptyList(),
     val expanded: List<ExpandedSource> = emptyList()
@@ -185,6 +187,7 @@ data class Study(
     val saved: Set<String> = emptySet(),
     val run: Run? = null,
     val heard: Int = 0, val understood: Int = 0,
+    val coach: Coach = Coach(),
     val journey: Journey = Journey()
 ) {
     fun due(course: Course, today: Long) = course.templates().filter {

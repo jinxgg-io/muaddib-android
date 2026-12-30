@@ -171,6 +171,22 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
                         }
                     }
                 }
+                var timingMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton({ keyboard.clearFocus(); timingMenu = true },modifier = Modifier.fillMaxWidth()) {
+                        Text("Consonant timing · experimental    ▾")
+                    }
+                    DropdownMenu(expanded = timingMenu,onDismissRequest = { timingMenu = false }) {
+                        course.timingFocus.forEach { anchor ->
+                            DropdownMenuItem(text = { Text(terms.getValue(anchor.id).text) },onClick = {
+                                timingMenu = false
+                                word = words.indexOfFirst { it.id == anchor.id }
+                                search = ""
+                                hide = false
+                            })
+                        }
+                    }
+                }
                 if (search.isNotBlank()) {
                     val matches = remember(search) { words.lookup(search,"Film").take(5) }
                     if (matches.isEmpty()) Text("No isolated word found. Try the full Dictionary.", color = Mist)
@@ -217,7 +233,12 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
                 Label("Vowel focus · experimental")
                 Text("Say the whole word once. Listen for “${focus.vowel}”. Leave a short silence at each end.",color = Mist)
             }
-            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" },focus)
+            val timing = course.timingFocus.firstOrNull { it.id == target.id && mode != "Vowels" }
+            if (timing != null && (!hide || show)) {
+                Label("Consonant timing · experimental")
+                Text("Listen for the dip around the doubled letters. This measures a quiet interval only.",color = Mist)
+            }
+            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" },focus,timing)
         }
         if (mode != "Vowels") {
             val isWord = mode == "Words"
@@ -237,7 +258,7 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
 }
 
 @Composable
-private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelFocus?) {
+private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelFocus?, timing: TimingFocus?) {
     val context = LocalContext.current
     val voice = LocalVoice.current
     val take = voice.take
@@ -277,7 +298,8 @@ private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelF
                 val vowelCue = focus?.let { feedback.vowelAdvice(it) }
                 Text(vowelCue ?: feedback.advice(sample.durationMs,sound),color = Sand)
                 if (sound == null && feedback.warning == null) {
-                    if (focus == null) feedback.rhythm(sample)?.let { Text(it) }
+                    timing?.let { feedback.gapAdvice(it) }?.let { Text(it) }
+                    if (focus == null && timing == null) feedback.rhythm(sample)?.let { Text(it) }
                     Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.",color = Mist,fontSize = 13.sp)
                 }
             }

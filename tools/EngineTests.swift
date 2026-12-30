@@ -2,6 +2,78 @@ import Foundation
 
 @main
 struct Tests {
+    static func checkTutor(_ c: Course) throws {
+        var count = 0
+        func walk(_ coach: Coach) {
+            let chat = coach.active!, node = chat.prompt(c)
+            precondition(c.audio[node.partner] != nil)
+            if chat.finished(c) {
+                count += 1
+                precondition(coach.history.first == chat)
+                return
+            }
+            for pick in node.picks {
+                var next = coach
+                let value = c.entry(pick.answer).text.uppercased().replacingOccurrences(of: " ", with: "  ")
+                next.reply(c,"  " + value + "?! ")
+                precondition(next.active?.node == pick.next && next.active?.turns.last?.assisted == false)
+                walk(next)
+            }
+        }
+        for scene in c.tutor {
+            var coach = Coach()
+            coach.start(c,scene.id)
+            walk(coach)
+        }
+        precondition(count == 50)
+        var s = Study()
+        s.start(c,0,1)
+        let lesson = s.session
+        s.coaching.start(c,"water")
+        s.coaching.reply(c,"Fadilii ruk")
+        precondition(s.coaching.active?.feedback?.contains("rush") == true)
+        s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+        s.coaching.reply(c,"Fadiliirush")
+        precondition(s.coaching.active?.feedback?.contains("verify") == true)
+        s.coaching.reply(c,"Fadilii rush")
+        s.coaching.active?.hint = true
+        s.coaching.reply(c,"Chivrassha")
+        precondition(s.coaching.history.first?.turns.allSatisfy(\.assisted) == true)
+        precondition(s.dailyPlan(c,1).cards.first?.reason == "Needs practice")
+        s.coach = nil
+        let first = c.items[0], key = "\(first.id)/\(first.revision)"
+        s.progress[key + "/type"] = Skill(stage: 2,due: 7)
+        precondition(!s.dailyPlan(c,6).cards.contains { $0.id == first.id })
+        for day in [7,8,9,12] {
+            let plan = s.dailyPlan(c,day)
+            precondition(Set(plan.cards.map(\.id)).count == 5)
+            s.coaching.plan = plan
+            for (i,card) in plan.cards.enumerated() {
+                let value = c.entry(card.id).text
+                s.coaching.grade(c,day,value,reveal: (day == 7 || day == 12) && i == 0)
+                let saved = s
+                s.coaching.grade(c,day,value)
+                precondition(saved == s)
+                s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+                s.coaching.advancePlan()
+            }
+            precondition(s.dailyPlan(c,day).current == nil && s.session == lesson)
+            if day == 7 { precondition(s.coaching.returns == 0 && s.coaching.needsWork(first)) }
+            if day == 8 { precondition(s.coaching.returns == 5 && s.coaching.retained == 5) }
+            if day == 9 {
+                precondition(s.coaching.memory[key] == Skill(stage: 2,due: 12))
+                precondition(s.coaching.currentStreak(10) == 3 && s.coaching.currentStreak(11) == 0)
+            }
+        }
+        precondition(s.coaching.best == 3 && s.coaching.streak == 1)
+        precondition(s.coaching.returns == s.coaching.retained + 1)
+        let tone = [Float](repeating: 0.1,count: 1600), dip = [Float](repeating: 0,count: 800)
+        let once = dip + tone + dip + tone + dip
+        precondition(VoiceLab.analyse(once,rate: 8000,listenForVowel: false).gapMs == 100)
+        precondition(VoiceLab.analyse(once+tone+dip,rate: 8000,listenForVowel: false).gapMs == nil)
+        print("Verified \(count) tutor paths, plan retention, streaks and timing")
+    }
+
     static func checkRevision(_ c: Course) throws {
         let gate = c.conversations[0]
         let opening = c.entry(gate.opening.answer)
@@ -160,7 +232,7 @@ struct Tests {
         precondition(s.history.active?.independent == 5 && s.progress.isEmpty)
         precondition(c.expanded.first { $0.matches("Hulasikali Wala") }?.number == 14)
         precondition(c.expanded.first { $0.matches("Hadith") }?.number == 15)
-        precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 2)
+        precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 18)
         precondition(c.expanded.first { $0.matches("fremkit") }?.title == "House Harkonnen")
     }
 
@@ -241,6 +313,7 @@ struct Tests {
         try checkSpeaking(c)
         try checkConversations(c)
         try checkRevision(c)
+        try checkTutor(c)
         checkRhythm(c)
         let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
         precondition((try? Course.load(Data(invalid.utf8))) == nil)

@@ -36,7 +36,21 @@ The experimental vowel estimator tests periodicity in 40 ms frames, fits a tenth
 
 The app estimates the strongest vowel category in the take using the same frame classifier as the isolated exercise. For words, the active part must last two seconds or less. A stable interval needs five matching frames in addition to the overall voting threshold. Consecutive 40 ms frames overlap by 20 ms. The estimator can bridge at most two uncertain frames, stopping at silence or a different vowel. When the target matches, we compare the longest stable interval with the example using the same 72% and 138% bounds as the pacing cue. Each estimate describes the portion the classifier could track. It cannot establish the phonemic length of a vowel across different words or speaking rates. A weak signal, clipping or an ambiguous estimate can prevent feedback.
 
-For other words and phrases lasting at least 400 ms in both recordings, we compare the longest internal quiet stretch and the relative centre of energy of the two loudness profiles. A difference of at least 180 ms in the quiet stretch takes priority over an energy shift exceeding ten percent of the recording. A quiet stretch could include a consonant. Loudness cannot confirm stress placement. Shorter clips retain basic timing feedback.
+Outside the vowel and consonant targets, when both recordings last at least 400 ms, we compare the longest internal quiet stretch and the relative centre of energy of the two loudness profiles. A difference of at least 180 ms in the quiet stretch takes priority over an energy shift exceeding ten percent of the recording. A quiet stretch could include a consonant. Loudness cannot confirm stress placement. Shorter clips retain basic timing feedback.
+
+### Consonant timing in v0.8.0
+
+In **Speak → Words → Consonant timing**, select a word and make one recording. The target is a low-energy interval within a single example. Voice activity, speech rate, the microphone and the room all affect this measurement. A different duration is a prompt to compare by ear. There is no correct interval or pass threshold for a speaker.
+
+| Reference | Quiet interval |
+| --- | ---: |
+| eddem | 250 ms |
+| ekkeri | 230 ms |
+| itthuz | 380 ms |
+| addaam | 240 ms |
+| Rukki | 180 ms |
+
+On the existing 8 kHz analysis signal the app counts consecutive 10 ms frames below 14% of peak RMS, with at least four frames at or above 25% of peak on each side. It requires one interval between 30 and 500 ms and at most two seconds of active audio. It skips competing dips, clipping and failed quality checks. Both platforms test synthetic single and multiple dips. All five Android reference measurements agreed at 16 kHz and 44.1 kHz. We selected the examples using those same recordings. See the [independent testing plan](research.md#evidence-still-needed).
 
 ### Development checks
 

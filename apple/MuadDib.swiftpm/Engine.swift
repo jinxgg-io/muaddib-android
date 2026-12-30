@@ -190,6 +190,8 @@ struct Course: Codable {
     let reference: [Term]
     let practice: [String:Practice]
     let listening: [[String]]
+    let tutor: [TutorScene]
+    let timingFocus: [TimingFocus]
     let vowelFocus: [VowelFocus]
     let conversations: [Conversation]
     let expanded: [ExpandedSource]
@@ -210,6 +212,10 @@ struct Course: Codable {
         let c = try JSONDecoder().decode(Self.self, from: data)
         guard c.version == 1, c.category == "Creator documented",
               c.expanded.map(\.number) == Array(7...27),
+              c.tutor.count >= 8, Set(c.tutor.map(\.id)).count == c.tutor.count,
+              c.tutor.allSatisfy({ $0.valid(Set(c.spoken.map(\.id))) }),
+              c.timingFocus.count >= 5, Set(c.timingFocus.map(\.id)).isSubset(of: c.words.map(\.id)),
+              c.timingFocus.allSatisfy({ (50...500).contains($0.gapMs) }),
               c.conversations.count >= 10,
               c.conversations.allSatisfy({ $0.isValid(in: Set(c.spoken.map(\.id))) }),
               c.books.map(\.number) == Array(1...6),
@@ -274,6 +280,11 @@ struct Study: Codable, Equatable {
     var progress = [String: Skill]()
     var completed = Set<Int>()
     // Optional counters let v0.5.0 snapshots decode without a migration.
+    var coach: Coach?
+    var coaching: Coach {
+        get { coach ?? Coach() }
+        set { coach = newValue }
+    }
     var journey: Journey?
     var heard: Int?
     var understood: Int?
@@ -389,11 +400,18 @@ struct VowelFocus: Codable, Identifiable {
     let holdMs: Int?
 }
 
+struct TimingFocus: Codable, Identifiable { let id: String; let gapMs: Int }
 struct SoundReport {
     let durationMs: Int
     let levels: [Int]
     let vowel, warning: String?
     var holdMs: Int?
+    var gapMs: Int?
+    func gapAdvice(_ target: TimingFocus) -> String? {
+        guard warning == nil else { return nil }
+        guard let gapMs else { return "No single clear dip. Say the word once in a quiet room." }
+        return "Quiet interval · \(gapMs) ms in your take · \(target.gapMs) ms in the example. Compare by ear."
+    }
     func advice(_ expected: Int, sound: String?) -> String {
         if let warning { return warning }
         if let sound {
@@ -456,7 +474,25 @@ enum VoiceLab {
         }
         let check = listenForVowel || (focusWord && hi-lo <= 200)
         let match = check && warning == nil ? recognise(samples,rms,lo,hi,peak) : nil
-        return SoundReport(durationMs: (hi-lo)*10, levels: levels, vowel: match?.0, warning: warning, holdMs: match?.1)
+        let gap = !listenForVowel && warning == nil && hi-lo <= 200 ? quietGap(rms,lo,hi,peak) : nil
+        return SoundReport(durationMs: (hi-lo)*10, levels: levels, vowel: match?.0, warning: warning, holdMs: match?.1, gapMs: gap)
+    }
+
+    // Single bounded dip with at least 40 ms of strong signal on either side.
+    private static func quietGap(_ rms: [Double], _ lo: Int, _ hi: Int, _ peak: Double) -> Int? {
+        var before = 0, run = 0
+        var remaining = rms[lo..<hi].filter { $0 >= 0.25*peak }.count
+        var found: Int?
+        for i in lo..<hi {
+            if rms[i] < 0.14*peak { run += 1; continue }
+            if run >= 3 && before >= 4 && remaining >= 4 {
+                if found != nil || run > 50 { return nil }
+                found = run*10
+            }
+            run = 0
+            if rms[i] >= 0.25*peak { before += 1; remaining -= 1 }
+        }
+        return found
     }
 
     private static func recognise(_ samples: [Double], _ rms: [Double], _ lo: Int, _ hi: Int, _ peak: Double) -> (String, Int?)? {
@@ -818,5 +854,160 @@ extension SoundReport {
         else if Double(holdMs) > 1.38*Double(example) { cue = "Try a shorter \(expected)." }
         else { cue = "Similar hold. Compare both by ear." }
         return "Closest sound · \(vowel). Steady portion ≈ \(holdMs) ms · example ≈ \(example) ms. \(cue)"
+    }
+}
+
+// MARK: - Offline tutor. Only reviewed IDs enter a transcript.
+struct TutorScene: Codable, Identifiable {
+    let id, title, setting: String
+    let nodes: [TutorNode]
+    func valid(_ prompts: Set<String>) -> Bool {
+        guard nodes.first?.picks.isEmpty == false else { return false }
+        var reachable = Set([0])
+        for (i,node) in nodes.enumerated() {
+            guard reachable.contains(i), prompts.contains(node.partner),
+                  !node.cue.isEmpty, node.picks.isEmpty || !node.why.isEmpty,
+                  Set(node.picks.map(\.answer)).count == node.picks.count,
+                  Set(node.corrections.keys).isSubset(of: prompts) else { return false }
+            for pick in node.picks {
+                guard prompts.contains(pick.answer), pick.next > i, pick.next < nodes.count else { return false }
+                reachable.insert(pick.next)
+            }
+        }
+        return true
+    }
+}
+struct TutorNode: Codable {
+    let partner, cue, why: String
+    let picks: [Reply]
+    let corrections: [String:String]
+}
+struct Reply: Codable { let answer: String; let next: Int }
+struct Turn: Codable, Equatable { let node: Int; let answer: String; let assisted: Bool }
+struct Chat: Codable, Equatable {
+    let scene: String
+    var node = 0
+    var turns = [Turn]()
+    var draft = ""
+    var hint = false
+    var feedback: String?
+    func topic(_ c: Course) -> TutorScene { c.tutor.first { $0.id == scene }! }
+    func prompt(_ c: Course) -> TutorNode { topic(c).nodes[node] }
+    func finished(_ c: Course) -> Bool { prompt(c).picks.isEmpty }
+}
+
+private extension Entry {
+    func accepts(_ value: String) -> Bool { Step(id: id,kind: "translate").matches(self,value) }
+}
+struct DailyCard: Codable, Equatable { let id, reason: String }
+struct Plan: Codable, Equatable {
+    let day: Int
+    let cards: [DailyCard]
+    var answers = [Bool]()
+    var draft = ""
+    var showing = false
+    var index: Int { answers.count - (showing ? 1 : 0) }
+    var current: DailyCard? { cards.indices.contains(index) ? cards[index] : nil }
+    var score: Int { answers.filter { $0 }.count }
+}
+
+struct Coach: Codable, Equatable {
+    var active: Chat?
+    var history = [Chat]()
+    var weak = Set<String>()
+    var memory = [String:Skill]()
+    var plan: Plan?
+    var returns = 0, retained = 0
+    var lastDay: Int?
+    var streak = 0, best = 0, days = 0
+    var perfect = false
+    func currentStreak(_ day: Int) -> Int {
+        guard let lastDay, (0...1).contains(day-lastDay) else { return 0 }
+        return streak
+    }
+    var awards: [String] {
+        [history.isEmpty ? nil : "First exchange", days > 0 ? "First day" : nil,
+         perfect ? "Clean sweep" : nil, best >= 3 ? "Three days running" : nil].compactMap { $0 }
+    }
+    func needsWork(_ e: Entry) -> Bool { weak.contains(e.recallKey) }
+    mutating func start(_ c: Course, _ scene: String) {
+        guard active?.finished(c) != false, c.tutor.contains(where: { $0.id == scene }) else { return }
+        active = Chat(scene: scene)
+    }
+    mutating func reply(_ c: Course, _ value: String) {
+        guard let chat = active, !chat.finished(c), !value.allSatisfy(\.isWhitespace) else { return }
+        let node = chat.prompt(c)
+        guard let pick = node.picks.first(where: { c.entry($0.answer).accepts(value) }) else {
+            active?.draft = value
+            if let known = c.items.first(where: { $0.accepts(value) }) {
+                active?.feedback = node.corrections[known.id] ?? "“\(known.meaning)” is a different response. \(node.why)"
+            } else {
+                active?.feedback = "I can’t verify this wording. Check word breaks or show the documented replies."
+            }
+            return
+        }
+        let assisted = chat.hint || chat.feedback != nil
+        let turn = Turn(node: chat.node,answer: pick.answer,assisted: assisted)
+        let next = Chat(scene: chat.scene,node: pick.next,turns: chat.turns + [turn])
+        active = next
+        if assisted { weak.insert(c.entry(pick.answer).recallKey) }
+        if next.finished(c) { history = Array(([next] + history).prefix(10)) }
+    }
+
+    // Only first attempts on later calendar days count towards retention.
+    mutating func grade(_ c: Course, _ day: Int, _ value: String, reveal: Bool = false) {
+        guard var p = plan, let card = p.current, p.day == day, !p.showing,
+              reveal || !value.allSatisfy(\.isWhitespace) else { return }
+        let e = c.entry(card.id), key = e.recallKey
+        let previous = memory[key]
+        let correct = !reveal && e.accepts(value)
+        let stage = correct ? min(5,(previous?.stage ?? 0)+1) : 0
+        memory[key] = Skill(stage: stage,due: day + [1,1,3,7,14,30][stage])
+        if correct { weak.remove(key) } else { weak.insert(key) }
+        if previous != nil {
+            returns += 1
+            if correct { retained += 1 }
+        }
+        p.answers.append(correct)
+        p.showing = true
+        p.draft = value
+        plan = p
+        guard p.answers.count == p.cards.count else { return }
+        streak = lastDay == day-1 ? streak+1 : 1
+        lastDay = day
+        best = max(best,streak)
+        days += 1
+        perfect = perfect || p.score == p.cards.count
+    }
+    mutating func advancePlan() {
+        guard plan?.showing == true else { return }
+        plan?.showing = false
+        plan?.draft = ""
+    }
+}
+
+extension Study {
+    func dailyPlan(_ c: Course, _ day: Int) -> Plan {
+        let coach = coaching
+        if let plan = coach.plan, plan.day >= day { return plan }
+        struct Pick { let card: DailyCard; let rank, due: Int }
+        var choices = [Pick]()
+        let reasons = ["Needs practice","Review due","Bookmarked","Conversation practice","New"]
+        for e in c.items {
+            let key = e.recallKey
+            let scheduled = coach.memory[key], lesson = progress["\(key)/type"]
+            if let scheduled, scheduled.due > day { continue }
+            if scheduled == nil, let lesson, lesson.due > day, !coach.needsWork(e) { continue }
+            let rank: Int
+            if coach.needsWork(e) || (scheduled == nil && recall(e) == 0) { rank = 0 }
+            else if scheduled != nil || lesson != nil { rank = 1 }
+            else if saved.contains(e.id) { rank = 2 }
+            else if recall(e) != nil { rank = 3 }
+            else { rank = 4 }
+            choices.append(Pick(card: DailyCard(id: e.id,reason: reasons[rank]),rank: rank,
+                                due: scheduled?.due ?? lesson?.due ?? day))
+        }
+        choices.sort { ($0.rank,$0.due) < ($1.rank,$1.due) }
+        return Plan(day: day,cards: choices.prefix(5).map(\.card))
     }
 }
