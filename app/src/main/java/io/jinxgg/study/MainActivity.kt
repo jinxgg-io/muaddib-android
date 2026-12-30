@@ -5,7 +5,10 @@ import androidx.activity.*
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.material.icons.filled.*
@@ -451,14 +454,14 @@ fun Dictionary(
     var family by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable(search,collection,onlySaved,volume,family) { mutableStateOf<String?>(null) }
     var limit by rememberSaveable(search,collection,onlySaved,volume,family) { mutableIntStateOf(15) }
+    val focus = LocalFocusManager.current
+    var library by rememberSaveable { mutableStateOf(false) }
     // A previous result can be far below the collection controls after a new search.
-    LaunchedEffect(search, collection, onlySaved, volume, family) { scroll.scrollTo(0) }
+    LaunchedEffect(search, collection, onlySaved, volume, family, library) { scroll.scrollTo(0) }
     val terms = remember(course) { course.dictionary() }
     val results = remember(terms,search,collection,onlySaved,study.saved,book,family) {
         terms.lookup(search,collection,if (onlySaved) study.saved else null,book,family)
     }
-    var library by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(library) { scroll.scrollTo(0) }
     if (library) {
         BackHandler { library = false }
         TextButton({ library = false }) { Text("Back to dictionary") }
@@ -471,9 +474,13 @@ fun Dictionary(
         }
         return
     }
-    DisplayTitle("Dictionary")
-    TextButton({ library = true }) { Text("Expanded universe") }
+    Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { DisplayTitle("Dictionary") }
+        TextButton({ focus.clearFocus(); library = true },Modifier.widthIn(max = 124.dp)) { Text("Expanded universe") }
+    }
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search,autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         label = { Text("English or Chakobsa") },
         trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }) { Icon(Icons.Default.Close,"Clear") } })
     Filters(collections,collection) { collection = it }
@@ -510,7 +517,10 @@ fun Dictionary(
             val marked = e.id in study.saved
             val open = expanded == e.id
             Column(Modifier.fillMaxWidth().background(SurfaceInk,Round)) {
-                Row(Modifier.fillMaxWidth().clickable { expanded = if (open) null else e.id }.padding(16.dp),
+                Row(Modifier.fillMaxWidth().clickable {
+                    focus.clearFocus()
+                    expanded = if (open) null else e.id
+                }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Label(e.label)

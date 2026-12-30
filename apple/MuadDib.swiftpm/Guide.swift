@@ -878,6 +878,7 @@ private struct ExpandedLibrary: View {
             Text(s.series).foregroundColor(.secondary)
             Button(s.title) { selected = selected == s.number ? 0 : s.number }.buttonStyle(.bordered)
             if selected == s.number {
+                if s.sample != nil { Text("Reading note · publisher excerpt").foregroundColor(sand) }
                 Text(s.focus)
                 if s.kind == "Reference" { Text("Bibliographic record only") }
                 else {

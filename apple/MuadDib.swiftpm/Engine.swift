@@ -522,7 +522,7 @@ struct ExpandedSource: Codable {
 
     func matches(_ text: String) -> Bool {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return q.isEmpty || ([title, kind, series] + synopsis + excerpt).contains { $0.localizedCaseInsensitiveContains(q) }
+        return q.isEmpty || ([title, kind, series, focus] + synopsis + excerpt).contains { $0.localizedCaseInsensitiveContains(q) }
     }
 }
 

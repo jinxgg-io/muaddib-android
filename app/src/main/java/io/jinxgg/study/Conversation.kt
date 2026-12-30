@@ -5,7 +5,7 @@ data class ExpandedSource(
     val focus: String, val url: String, val synopsis: List<String>,
     val sample: String?, val excerpt: List<String>
 ) {
-    fun matches(q: String) = (listOf(title,kind,series) + synopsis + excerpt).any { it.contains(q.trim(),true) }
+    fun matches(q: String) = (listOf(title,kind,series,focus) + synopsis + excerpt).any { it.contains(q.trim(),true) }
 }
 
 data class Exchange(val partner: String?, val cue: String, val answer: String, val options: List<String>) {

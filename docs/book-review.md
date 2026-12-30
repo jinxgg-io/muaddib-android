@@ -112,6 +112,23 @@ There were 31 synopsis matches and 12 excerpt matches across 20 distinct spellin
 
 For a new review, select the number from the corresponding table in the offline tool. For example, use `python book_review.py --book 14 --out harkonnen-review.json house-harkonnen.epub` for a readable copy of *House Harkonnen*. The report records the selected source class and limits its findings to the supplied text. For an anthology, record the individual story or essay alongside any candidate locations.
 
+### Reading notes from the publisher excerpts
+
+The following observations apply only to the excerpts linked in rows 14 and 15. Use the scene descriptions to find the passages across editions. The two new candidates are outside the automated list of 193 spellings.
+
+| Candidate | Passage | What the passage supports | Still uncertain |
+| --- | --- | --- | --- |
+| Hulasikali Wala | [House Harkonnen](https://www.penguinrandomhouse.com/books/78810/dune-house-harkonnen-by-brian-herbert-and-kevin-j-anderson/#excerpt) · Liet and his father preparing a weather pod | Liet uses a Fremen expression for a severe desert storm. His father gives the meteorological term Coriolis storm. | The text does not assign individual meanings to the two parts or identify the language as Chakobsa. |
+| Hadith | [House Corrino](https://www.penguinrandomhouse.com/books/78807/dune-house-corrino-by-brian-herbert-and-kevin-j-anderson/#excerpt) · Stilgar approaching an abandoned settlement | The settlement name is linked to a Fremen song about survival. | The subject of a song cannot establish a literal translation of its title or a word in it. |
+
+Three comparisons illustrate why a matched spelling still needs review.
+
+- **El-Sayal** refers to falling sand during the storm. This supports the sense on the original card.
+- **Umma** describes the prophetic role of an individual in the scene. The original book card gives the wider sense of membership in an order.
+- **Cielago** occurs in a place name in the sample. That occurrence provides no evidence for the animal sense on the original card.
+
+The other matches identify equipment, settlements, a substance or a raid in context. Keep all of these findings in the reading notes. A film pronunciation or graded translation needs an independent source.
+
 ## Kindle connected to Windows 11
 
 For a Kindle attached over USB, download [Review-Kindle.cmd](https://github.com/jinxgg-io/muaddib-android/blob/main/tools/windows/Review-Kindle.cmd) with GitHub’s **Download raw file** button. The v0.7.0 Book Review ZIP also contains this launcher. It uses Windows PowerShell 5.1, with no Python installation or execution policy changes.

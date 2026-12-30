@@ -69,6 +69,8 @@ struct Tests {
             s.nextReply()
         }
         precondition(s.history.active?.independent == 5 && s.progress.isEmpty)
+        precondition(c.expanded.first { $0.matches("Hulasikali Wala") }?.number == 14)
+        precondition(c.expanded.first { $0.matches("Hadith") }?.number == 15)
         precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 2)
         precondition(c.expanded.first { $0.matches("fremkit") }?.title == "House Harkonnen")
     }

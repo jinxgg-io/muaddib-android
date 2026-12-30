@@ -82,6 +82,8 @@ class ConversationTest {
 
     @Test fun expandedSourcesUseExistingBookTerms() {
         assertEquals(21,c.expanded.size)
+        assertEquals(14,c.expanded.single { it.matches("Hulasikali Wala") }.number)
+        assertEquals(15,c.expanded.single { it.matches("Hadith") }.number)
         assertEquals(2,c.expanded.count { it.sample != null })
         assertEquals("House Harkonnen",c.expanded.single { it.matches("fremkit") }.title)
         c.expanded.flatMap { it.synopsis + it.excerpt }.forEach { label ->

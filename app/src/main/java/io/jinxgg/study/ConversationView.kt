@@ -1,6 +1,10 @@
 package io.jinxgg.study
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,7 +103,8 @@ fun Conversations(c: Course, study: Study, today: Long, update: (Study) -> Unit,
             }
             level >= 2 && !r.assisted -> {
                 OutlinedTextField(r.draft,{ update(study.dialogue(r.copy(draft = it))) },
-                    Modifier.fillMaxWidth(),singleLine = true,label = { Text("Reply in Chakobsa") })
+                    Modifier.fillMaxWidth(),singleLine = true,keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                    label = { Text("Reply in Chakobsa") })
                 Action("Check reply",r.draft.isNotBlank()) { update(study.reply(c,r.draft)) }
                 TextButton({ update(study.reply(c,null)) }) { Text("Show choices · hint") }
             }
@@ -121,10 +126,13 @@ fun Conversations(c: Course, study: Study, today: Long, update: (Study) -> Unit,
 fun ExpandedLibrary(c: Course, link: (String) -> Unit, lookup: (String) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableIntStateOf(0) }
+    val focus = LocalFocusManager.current
     DisplayTitle("Expanded universe")
     Text("17 novels · 3 collections · 1 reference")
     Text("No full texts checked. A matching spelling alone cannot establish the language. Tap a match to see the original book card.",color = Mist)
     OutlinedTextField(search,{ search = it },Modifier.fillMaxWidth(),singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search,autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         label = { Text("Title, series or term") })
     val hits = c.expanded.filter { it.matches(search) }
     if (hits.isEmpty()) Text("No matching sources")
@@ -133,8 +141,9 @@ fun ExpandedLibrary(c: Course, link: (String) -> Unit, lookup: (String) -> Unit)
         Panel {
             Label("${source.number} · ${source.kind}")
             Text(source.series,color = Mist)
-            Choice(source.title) { selected = if (open) 0 else source.number }
+            Choice(source.title) { focus.clearFocus(); selected = if (open) 0 else source.number }
             if (open) {
+                if (source.sample != null) Label("Reading note · publisher excerpt")
                 Text(source.focus)
                 if (source.kind == "Reference") Text("Bibliographic record only")
                 else {

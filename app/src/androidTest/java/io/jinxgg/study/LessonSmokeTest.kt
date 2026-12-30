@@ -18,6 +18,19 @@ class LessonSmokeTest {
         return ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
     }
 
+    private fun searchFor(text: String) {
+        ui.onNode(hasSetTextAction()).performTextInput(text).performImeAction()
+        // The system keyboard resizes the window independently of Compose.
+        val window = ui.activity.window
+        ui.waitUntil(10_000) {
+            ui.runOnUiThread {
+                androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)
+                    ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == false
+            }
+        }
+        ui.waitForIdle()
+    }
+
     @Test fun firstAnswerSurvivesRecreation() {
         find("Sa fadla")
         find("Listen").assertHasClickAction()
@@ -59,7 +72,7 @@ class LessonSmokeTest {
         ui.onNodeWithText("Today").performClick()
         find("Chivrassha")
         ui.onNodeWithText("Dictionary").performClick()
-        ui.onNode(hasSetTextAction()).performTextInput("water")
+        searchFor("water")
         find("ekkeri").performClick()
         find("Open source PDF ↗").assertHasClickAction()
         find("Practise word").assertHasClickAction()
@@ -115,7 +128,7 @@ class LessonSmokeTest {
         find("Return the morning greeting.")
         find("Fizib gaha").performClick()
         find("That means “Good day”. Try again.")
-        ui.onAllNodesWithText("Shaidih chana").onLast().performScrollTo().performClick()
+        ui.onNode(hasText("Shaidih chana") and hasClickAction()).performScrollTo().performClick()
         find("Next turn").performClick()
         find("Invite them in").performClick()
         find("Welcome the visitor.")
@@ -124,6 +137,7 @@ class LessonSmokeTest {
         find("Correct")
         ui.onNodeWithText("Dictionary").performClick()
         find("Expanded universe").performClick()
+        searchFor("Hulasikali")
         find("House Harkonnen").performClick()
         find("Fremkit").performClick()
         find("Six novels · 25 mentions of Chakobsa".uppercase())
