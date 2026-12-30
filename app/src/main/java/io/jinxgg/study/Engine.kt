@@ -44,7 +44,9 @@ data class Course(
     val lessons: List<Lesson>, val items: List<Entry>, val source: String,
     val credits: String, val category: String, val audio: Map<String,String>,
     val reference: List<Term>, val audioBytes: Long, val books: List<Book>,
-    val spellings: Map<String,List<String>> = emptyMap()
+    val spellings: Map<String,List<String>> = emptyMap(),
+    val practice: Map<String,Practice> = emptyMap(),
+    val listening: List<List<String>> = emptyList()
 ) {
     val spoken get() = items.filterNot { it.isGrammar }
     fun dictionary() = spoken.map {
@@ -178,7 +180,8 @@ data class Study(
     val progress: Map<String, Progress> = emptyMap(),
     val completed: Set<Int> = emptySet(),
     val saved: Set<String> = emptySet(),
-    val run: Run? = null
+    val run: Run? = null,
+    val heard: Int = 0, val understood: Int = 0
 ) {
     fun due(course: Course, today: Long) = course.templates().filter {
         (progress[it.key(course.entry(it.id))]?.due ?: Long.MAX_VALUE) <= today

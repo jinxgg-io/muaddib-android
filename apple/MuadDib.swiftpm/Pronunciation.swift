@@ -22,6 +22,10 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     private var timer: Task<Void, Never>?
     private var recorder: AVAudioRecorder?
     private var compare = false
+    private var didHear: (() -> Void)?
+    private var vowelMode = false
+    private var analysis: Task<Void, Never>?
+    @Published private(set) var report: SoundReport?
     private let store: AudioStore
     private let ids: [String]
     private let session = AVAudioSession.sharedInstance()
@@ -71,28 +75,42 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         failed = nil
         loading = false
         compare = false
+        didHear = nil
     }
 
     func leave() {
         stop()
         finish(discard: true)
+        analysis?.cancel()
+        analysis = nil
+        report = nil
         take = nil
         warning = nil
     }
 
-    func play(_ id: String, speed: Float, compareBoth: Bool = false) {
+    func play(_ id: String, speed: Float, compareBoth: Bool = false,
+              sample: Practice? = nil, heard: (() -> Void)? = nil) {
         guard !recording else { return }
         stop()
         active = id
         loading = true
         compare = compareBoth
+        didHear = heard
         request = Task {
             do {
                 let data: Data
                 if id == myVoice {
                     guard let take else { throw URLError(.zeroByteResource) }
                     data = take
-                } else { data = try await store.load(id) }
+                } else {
+                    let bytes = try await store.load(id)
+                    try Task.checkCancellation()
+                    if let sample {
+                        data = try await Task.detached(priority: .userInitiated) {
+                            try AudioSamples.excerpt(bytes, sample)
+                        }.value
+                    } else { data = bytes }
+                }
                 try Task.checkCancellation()
                 let clip = try AVAudioPlayer(data: data)
                 player = clip
@@ -114,10 +132,11 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     nonisolated func audioPlayerDidFinishPlaying(_ clip: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
             guard clip === self.player else { return }
-            let id = self.active, next = self.compare
+            let id = self.active, next = self.compare, heard = self.didHear
             self.stop()
-            if !flag { self.failed = id }
-            else if next && self.take != nil {
+            guard flag else { self.failed = id; return }
+            heard?()
+            if next && self.take != nil {
                 self.active = myVoice
                 self.request = Task {
                     try? await Task.sleep(nanoseconds: 400_000_000)
@@ -131,8 +150,9 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         audioPlayerDidFinishPlaying(clip, successfully: false)
     }
 
-    func record() {
+    func record(vowel: Bool = false) {
         leave()
+        vowelMode = vowel
         guard session.recordPermission == .granted else {
             session.requestRecordPermission { [weak self] granted in
                 Task { @MainActor in
@@ -181,6 +201,17 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         if !discard {
             if let data = try? Data(contentsOf: temp), let clip = try? AVAudioPlayer(data: data), clip.duration > 0.15 {
                 take = data
+                let checkVowel = vowelMode
+                if let pcm = try? AudioSamples.read(temp, endMs: 13000) {
+                    analysis = Task {
+                        let result = await Task.detached(priority: .userInitiated) {
+                            VoiceLab.analyse(pcm.samples, rate: pcm.rate, listenForVowel: checkVowel)
+                        }.value
+                        if !Task.isCancelled { report = result }
+                    }
+                } else {
+                    report = SoundReport(durationMs: 0, levels: [], vowel: nil, warning: "Analysis unavailable. Compare by ear or try another take.")
+                }
             } else { warning = "Try recording again for at least one second." }
         }
     }
@@ -200,17 +231,19 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
 struct Listen: View {
     @ObservedObject var voice: Pronunciation
     let id: String
+    var sample: Practice?
+    var heard: (() -> Void)?
     var body: some View {
         let current = voice.active == id
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Button {
-                    if current { voice.stop() } else { voice.play(id, speed: 1) }
+                    if current { voice.stop() } else { voice.play(id, speed: 1, sample: sample, heard: heard) }
                 } label: {
                     Text(!current ? "Listen" : (voice.loading ? "Cancel" : "Stop"))
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }.buttonStyle(.borderedProminent).tint(Color(red: 1, green: 0.81, blue: 0.59)).foregroundColor(.black)
-                Button { voice.play(id, speed: 0.75) } label: {
+                Button { voice.play(id, speed: 0.75, sample: sample, heard: heard) } label: {
                     Text("Slow 0.75×").frame(maxWidth: .infinity, minHeight: 36)
                 }.buttonStyle(.bordered)
             }
@@ -219,5 +252,54 @@ struct Listen: View {
                 Text("Couldn’t play the reference. Check your connection or download the pack in Speak.").font(.callout)
             }
         }.onDisappear { if voice.active == id || voice.failed == id { voice.stop() } }
+    }
+}
+
+// Sequential decoding avoids time drift when seeking in a variable bit rate production take.
+private struct AudioSamples: Sendable {
+    let samples: [Float]
+    let rate: Int
+
+    static func read(_ url: URL, endMs: Int) throws -> AudioSamples {
+        let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
+        let format = file.processingFormat
+        let rate = Int(format.sampleRate)
+        guard (8000...96000).contains(rate), (1...90000).contains(endMs),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate*endMs/1000))
+        else { throw URLError(.cannotDecodeContentData) }
+        try file.read(into: buffer)
+        let count = Int(buffer.frameLength)
+        guard let channels = buffer.floatChannelData, count > 0 else { throw URLError(.zeroByteResource) }
+        let mono = Array(UnsafeBufferPointer(start: channels[0], count: count))
+        return AudioSamples(samples: mono, rate: rate)
+    }
+
+    static func excerpt(_ data: Data, _ p: Practice) throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try data.write(to: url)
+        let pcm = try read(url, endMs: p.endMs)
+        let start = p.startMs*pcm.rate/1000
+        guard start >= 0, start < pcm.samples.count else { throw URLError(.cannotDecodeContentData) }
+        let count = (pcm.samples.count-start)*2
+        var wav = Data()
+        wav.reserveCapacity(count+44)
+        func append<T: FixedWidthInteger>(_ n: T) {
+            var value = n.littleEndian
+            withUnsafeBytes(of: &value) { wav.append(contentsOf: $0) }
+        }
+        wav.append(contentsOf: "RIFF".utf8)
+        append(UInt32(count+36))
+        wav.append(contentsOf: "WAVEfmt ".utf8)
+        append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
+        append(UInt32(pcm.rate)); append(UInt32(pcm.rate*2))
+        append(UInt16(2)); append(UInt16(16))
+        wav.append(contentsOf: "data".utf8)
+        append(UInt32(count))
+        let values = pcm.samples[start...].map { Int16(clamping: Int($0*32768)).littleEndian }
+        values.withUnsafeBufferPointer { ptr in
+            wav.append(contentsOf: UnsafeRawBufferPointer(ptr))
+        }
+        return wav
     }
 }

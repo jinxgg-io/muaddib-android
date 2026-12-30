@@ -15,6 +15,20 @@ def checkCourse = { course ->
     assert course.books*.title.toSet().size() == 6
     assert course.spellings.every { id, aliases -> id in spoken*.id && aliases && aliases.every { it } }
     def references = course.reference.collectEntries { [(it.id):it] }
+    def prompts = spoken.collectEntries { [(it.id):it] }
+    assert course.listening.flatten().toSorted() == prompts.keySet().toSorted()
+    course.listening.each { group ->
+        assert group.size() >= 3 && group.collect { prompts[it].meaning }.toSet().size() == group.size()
+    }
+    assert course.practice.keySet().containsAll(prompts.keySet())
+    assert course.practice.keySet().containsAll(['ref_film_thaa','ref_film_e','CCE_14','ref_film_noqcho','ref_film_hu'])
+    course.practice.each { id, p ->
+        def t = references[id]
+        assert prompts[id] || (t?.category == 'Film' && t.clip && !t.text.contains(' '))
+        assert p.startMs >= 0 && p.endMs <= 90000
+        assert p.durationMs in 100..12000 && p.durationMs <= p.endMs - p.startMs
+        assert p.levels.size() in 1..24 && p.levels.max() == 100 && p.levels.min() >= 0
+    }
     course.books.each { book ->
         assert book.focus && book.title && book.scenes
         assert book.isbn ==~ /97[89][0-9]{10}/

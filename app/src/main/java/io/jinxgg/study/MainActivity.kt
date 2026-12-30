@@ -63,8 +63,12 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     val due = study.due(course,today)
     val r = study.run
     var phrase by rememberSaveable { mutableIntStateOf(0) }
+    var word by rememberSaveable { mutableStateOf<String?>(null) }
     fun speak(id: String) {
-        phrase = course.spoken.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        if (id !in course.practice) return
+        val i = course.spoken.indexOfFirst { it.id == id }
+        if (i >= 0) phrase = i
+        word = if (i < 0) id else null
         page = 4
     }
     val tabs = listOf("Today","Learn","Review","Dictionary","Speak")
@@ -157,7 +161,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.5.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.6.0",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
@@ -197,7 +201,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                             }
                             Flashcards(course,study)
                         }
-                        page == 4 -> Speaking(course,phrase) { phrase = it }
+                        page == 4 -> Speaking(course,phrase,word,study,update) { phrase = it }
                         page == 3 -> Dictionary(course,study,update,::speak,::link,scroll)
                         r != null && r.step != null -> Encounter(course,study,update,::speak) { source = it }
                         else -> {
@@ -521,7 +525,9 @@ fun Dictionary(
                             }
                         }
                         Row {
-                            if (e.isLesson) TextButton({ speak(e.id) }) { Text("Speak") }
+                            if (e.id in course.practice) TextButton({ speak(e.id) }) {
+                                Text(if (e.isLesson) "Speak" else "Practise word")
+                            }
                             TextButton({ update(study.copy(saved = if (marked) study.saved - e.id else study.saved + e.id)) }) {
                                 Text(if (marked) "Remove bookmark" else "Bookmark")
                             }

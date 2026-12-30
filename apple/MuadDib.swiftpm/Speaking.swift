@@ -4,66 +4,168 @@ struct Speaking: View {
     let course: Course
     @ObservedObject var voice: Pronunciation
     @Binding var index: Int
+    @Binding var study: Study
+    let words: [Term]
+    let terms: [String:Term]
+    @State private var mode: String
+    @State private var word: Int
+    @State private var sound = "a"
+    @State private var search = ""
     @State private var hide = false
     @State private var show = false
     @State private var confirm = false
 
+    init(course: Course, voice: Pronunciation, index: Binding<Int>, initialWord: String?, study: Binding<Study>) {
+        self.course = course
+        self.voice = voice
+        _index = index
+        _study = study
+        let deck = course.words
+        words = deck
+        terms = Dictionary(uniqueKeysWithValues: course.dictionary.map { ($0.id,$0) })
+        _word = State(initialValue: deck.firstIndex { $0.id == initialWord } ?? 0)
+        _mode = State(initialValue: initialWord == nil ? "Phrases" : "Words")
+    }
+
     private var entry: Entry { course.spoken[index] }
-    private var lesson: Lesson { course.lessons.first { l in l.steps.contains { $0.id == entry.id } }! }
+    private var target: Term {
+        switch mode {
+        case "Words": return words[word]
+        case "Vowels": return terms[soundExamples[sound]!]!
+        default: return terms[entry.id]!
+        }
+    }
 
     var body: some View {
         Text("SPEAK").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
-        Menu {
-            ForEach(course.lessons.indices.filter { course.lessons[$0].track != "Grammar" },id: \.self) { i in
-                let l = course.lessons[i]
-                Button(l.title) {
-                    if let first = course.spoken.firstIndex(where: { $0.id == l.steps.first?.id }) { index = first }
+        Picker("Practice",selection: $mode) {
+            ForEach(["Phrases","Words","Quiz","Vowels"],id: \.self) { Text($0) }
+        }.pickerStyle(.segmented)
+        if mode == "Quiz" {
+            EarTraining(course: course,voice: voice,study: $study)
+        } else {
+            selector
+            if let clip = target.clip, let sample = course.practice[target.id] {
+                practiceCard(target,clip,sample)
+            }
+            if mode != "Vowels" { navigation }
+        }
+        offline
+            .onChange(of: mode) { _ in voice.leave(); show = false; search = "" }
+            .onChange(of: target.id) { _ in voice.leave(); show = false }
+    }
+
+    @ViewBuilder private var selector: some View {
+        switch mode {
+        case "Words":
+            HStack {
+                TextField("Find a word or meaning",text: $search)
+                    .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                if !search.isEmpty { Button("Clear") { search = "" } }
+            }
+            if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let hits = Array(words.lookup(search,"Film").prefix(5))
+                if hits.isEmpty { Text("No isolated word found. Try the full Dictionary.").foregroundColor(.secondary) }
+                ForEach(hits) { item in
+                    Button(item.text + " · " + item.meaning) {
+                        word = words.firstIndex { $0.id == item.id } ?? word
+                        search = ""
+                        hide = false
+                    }.frame(minHeight: 40)
                 }
             }
-        } label: {
-            HStack { Text(lesson.title); Spacer(); Image(systemName: "chevron.down") }
-                .frame(minHeight: 40)
-        }.buttonStyle(.bordered)
+        case "Vowels":
+            Text("ISOLATED VOWELS · EXPERIMENTAL").font(.caption.bold()).foregroundColor(sand)
+            Picker("Vowel",selection: $sound) {
+                ForEach(["a","e","i","o","u"],id: \.self) { Text($0) }
+            }.pickerStyle(.segmented)
+            Text(soundTips[sound] ?? "")
+            Text("Listen to the example, then record only “\(sound)” for one second. The five-vowel estimate can vary by voice and microphone.").foregroundColor(.secondary)
+        default:
+            let lessons = course.lessons.filter { $0.track == nil || $0.track == "Dialogue" }
+            let lesson = lessons.first { l in l.steps.contains { $0.id == entry.id } }
+            Menu {
+                ForEach(lessons.indices,id: \.self) { i in
+                    let l = lessons[i]
+                    Button(l.title) {
+                        if let first = course.spoken.firstIndex(where: { $0.id == l.steps.first?.id }) { index = first }
+                    }
+                }
+            } label: {
+                HStack { Text(lesson?.title ?? "Choose a lesson"); Spacer(); Image(systemName: "chevron.down") }
+                    .frame(minHeight: 40)
+            }.buttonStyle(.bordered)
+        }
+    }
+
+    private var counter: String {
+        if mode == "Words" { return "WORD \(word+1) / \(words.count)" }
+        if mode == "Vowels" { return "EXAMPLE FOR " + sound.uppercased() }
+        return "PHRASE \(index+1) / \(course.spoken.count)"
+    }
+
+    private func practiceCard(_ term: Term, _ clip: String, _ sample: Practice) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("PHRASE \(index+1) / \(course.spoken.count)  ·  " + (voice.saved.contains(entry.id) ? "OFFLINE" : "ONLINE"))
+            Text(counter + "  ·  " + (voice.saved.contains(clip) ? "OFFLINE" : "ONLINE"))
                 .font(.caption.bold()).tracking(1.3).foregroundColor(sand)
-            Text(entry.cue).font(.title3).foregroundColor(.secondary)
-            if !hide || show {
-                Text(entry.text).heading()
-                Text(entry.meaning).font(.title2).foregroundColor(sand)
-                Text(entry.stress)
+            if mode == "Phrases" { Text(entry.cue).font(.title3).foregroundColor(.secondary) }
+            if mode == "Vowels" || !hide || show {
+                Text(term.text.trimmingCharacters(in: CharacterSet(charactersIn: ".!?"))).heading()
+                Text(term.meaning).font(.title2).foregroundColor(sand)
+                Text(term.stress ?? "")
             } else {
-                Button("Reveal phrase") { show = true }.frame(minHeight: 44)
+                if mode == "Words" { Text(term.meaning) }
+                Button(mode == "Words" ? "Reveal word" : "Reveal phrase") { show = true }.frame(minHeight: 44)
             }
-            Listen(voice: voice, id: entry.id)
+            Listen(voice: voice, id: clip, sample: sample)
             Divider()
-            controls
+            controls(clip,sample)
             if let warning = voice.warning { Text(warning).foregroundColor(sand) }
             if voice.failed == myVoice { Text("Couldn’t play your take. Please record again.").foregroundColor(sand) }
-            Text("One private take, up to 12 seconds. Leaving this phrase or the app clears it.")
+            Text("One private take, up to 12 seconds. Leaving this exercise or the app clears it.")
                 .font(.footnote).foregroundColor(.secondary)
         }.card()
-        HStack {
-            Button("Previous") { index -= 1 }.disabled(index == 0)
+    }
+
+    private var navigation: some View {
+        let isWord = mode == "Words"
+        let current = isWord ? word : index
+        let count = isWord ? words.count : course.spoken.count
+        return HStack {
+            Button("Previous") {
+                if isWord { word -= 1 } else { index -= 1 }
+                search = ""
+            }.disabled(current == 0)
             Spacer()
             Button(hide ? "Show text" : "From memory") { hide.toggle(); show = false }
             Spacer()
-            Button(index == course.spoken.count-1 ? "Start over" : "Next phrase") { index = (index+1) % course.spoken.count }
+            Button(current == count-1 ? "Start over" : (isWord ? "Next word" : "Next phrase")) {
+                if isWord { word = (word+1) % count } else { index = (index+1) % count }
+                search = ""
+            }
         }.frame(minHeight: 44)
-        offline
-            .onChange(of: index) { _ in voice.leave(); show = false }
     }
 
-    @ViewBuilder private var controls: some View {
+    @ViewBuilder private func controls(_ id: String, _ sample: Practice) -> some View {
         if voice.recording {
             Text("Recording   \(voice.seconds) / 12 s").foregroundColor(sand)
             ProgressView(value: Double(voice.seconds), total: 12)
             Action("Stop recording") { voice.finish() }
         } else {
-            Action(voice.take == nil ? "Record" : "Record again") { voice.record() }
+            Action(voice.take == nil ? "Record" : "Record again") { voice.record(vowel: mode == "Vowels") }
             if voice.take != nil {
-                Text("Compare the stress and vowel length. You’ll hear the reference first.").foregroundColor(.secondary)
-                Button { voice.play(entry.id, speed: 1, compareBoth: true) } label: {
+                if let result = voice.report {
+                    if result.durationMs > 0 {
+                        if mode != "Vowels" { signal("Example",sample.durationMs,sample.levels,sand) }
+                        signal("Your take",result.durationMs,result.levels,.mint)
+                    }
+                    Text(result.advice(sample.durationMs,sound: mode == "Vowels" ? sound : nil)).foregroundColor(sand)
+                    if mode != "Vowels" {
+                        Text("Bars show relative loudness across each take. Timing alone can’t check the words.")
+                            .foregroundColor(.secondary).font(.footnote)
+                    }
+                } else { Text("Checking your take…").foregroundColor(.secondary) }
+                Button { voice.play(id, speed: 1, compareBoth: true, sample: sample) } label: {
                     Text("Compare both").frame(maxWidth: .infinity, minHeight: 38)
                 }.buttonStyle(.bordered)
                 HStack {
@@ -75,6 +177,16 @@ struct Speaking: View {
                 }.frame(minHeight: 44)
             }
         }
+    }
+
+    @ViewBuilder private func signal(_ label: String, _ ms: Int, _ levels: [Int], _ color: Color) -> some View {
+        Text("\(label) · \(ms) ms").foregroundColor(color)
+        HStack(spacing: 4) {
+            ForEach(levels.indices,id: \.self) { i in
+                Capsule().fill(color).frame(maxWidth: .infinity)
+                    .frame(height: 38 * CGFloat(max(6,levels[i])) / 100)
+            }
+        }.frame(height: 38).accessibilityHidden(true)
     }
 
     private var offline: some View {
@@ -99,5 +211,76 @@ struct Speaking: View {
             Button("Remove", role: .destructive) { voice.sync(remove: true) }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Your lesson progress stays on this device.") }
+    }
+}
+
+private struct EarTraining: View {
+    let course: Course
+    @ObservedObject var voice: Pronunciation
+    @Binding var study: Study
+    @State private var round: ListeningRound?
+    @State private var played = false
+    @State private var retry = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let active = round, let q = active.current {
+                Text("LISTEN   \(active.position+1) / \(active.questions.count)").font(.caption.bold()).foregroundColor(sand)
+                Text("What did you hear?").font(.title2)
+                Listen(voice: voice,id: q.id,sample: course.practice[q.id],heard: { played = true })
+                if let answer = active.choice {
+                    Text(answer == q.meaning ? "Correct" : "You chose · " + answer).foregroundColor(sand)
+                    Text(q.text).heading()
+                    Text(q.meaning)
+                    Text(q.stress ?? "").foregroundColor(.secondary)
+                    Action(active.position+1 == active.questions.count ? "See results" : "Next question") {
+                        voice.stop()
+                        played = false
+                        round?.next()
+                    }
+                } else if played {
+                    ForEach(active.options[active.position],id: \.self) { value in
+                        Button {
+                            if round?.answer(value) == true && !retry {
+                                study.heard = (study.heard ?? 0)+1
+                                study.understood = (study.understood ?? 0) + (value == q.meaning ? 1 : 0)
+                            }
+                        } label: {
+                            Text(value).frame(maxWidth: .infinity,minHeight: 42)
+                        }.buttonStyle(.bordered)
+                    }
+                } else { Text("Play the clip through to reveal three meanings.").foregroundColor(.secondary) }
+                Button("End round") { voice.stop(); round = nil }.frame(minHeight: 44)
+            } else {
+                summary
+            }
+        }.card()
+    }
+
+    @ViewBuilder private var summary: some View {
+        Text("LISTENING COMPREHENSION").font(.caption.bold()).foregroundColor(sand)
+        if let active = round {
+            Text("\(active.questions.count-active.missed.count) / \(active.questions.count) correct").heading()
+            if !active.missed.isEmpty {
+                ForEach(active.missed) { Text($0.text + " · " + $0.meaning) }
+                Button("Retry missed") {
+                    retry = true
+                    played = false
+                    round = ListeningRound(course,saved: voice.saved,retry: active.missed)
+                }.frame(minHeight: 44)
+            }
+        }
+        Text("Listen before choosing a meaning. Replay at either speed. No microphone needed.")
+        let count = course.spoken.filter { voice.saved.contains($0.id) }.count
+        Text(count == 0 ? "Online · Save the audio pack to play offline."
+             : "\(count) phrases available offline. This round uses saved clips only.").foregroundColor(.secondary)
+        if let heard = study.heard, heard > 0 {
+            Text("First attempts · \(study.understood ?? 0) of \(heard) correct")
+        }
+        Action(round == nil ? "Start listening" : "New round") {
+            retry = false
+            played = false
+            round = ListeningRound(course,saved: voice.saved)
+        }
     }
 }

@@ -105,6 +105,8 @@ struct Guide: View {
     @State private var state: Study
     @StateObject private var voice: Pronunciation
     @State private var phrase = 0
+    @State private var wordID: String?
+    @State private var speakRequest = UUID()
     @State private var tab = 0
     @State private var source: Entry?
     @State private var explore = false
@@ -135,6 +137,8 @@ struct Guide: View {
 
     func speak(_ e: Entry) {
         guard let i = course.spoken.firstIndex(where: { $0.id == e.id }) else { return }
+        speakRequest = UUID()
+        wordID = nil
         phrase = i
         tab = 4
     }
@@ -165,7 +169,7 @@ struct Guide: View {
             page { today }.id("\(session.lesson)-\(session.index)")
                 .tabItem { Label("Today",systemImage: "sun.max") }.tag(0)
             page { learn }.tabItem { Label("Learn",systemImage: "map") }.tag(1)
-            page { Speaking(course: course, voice: voice, index: $phrase) }
+            page { Speaking(course: course, voice: voice, index: $phrase, initialWord: wordID, study: $state).id(speakRequest) }
                 .tabItem { Label("Speak", systemImage: "waveform") }.tag(4)
             page { review }.tabItem { Label("Review",systemImage: "arrow.clockwise") }.tag(2)
             page { dictionary }.tabItem { Label("Dictionary",systemImage: "book") }.tag(3)
@@ -423,8 +427,14 @@ struct Guide: View {
     }
 
     var dictionary: some View {
-        Vocabulary(terms: course.dictionary, books: course.books, saved: $state.saved, voice: voice) { id in
-            speak(course.entry(id))
+        Vocabulary(terms: course.dictionary, books: course.books, saved: $state.saved, voice: voice, practice: course.practice) { id in
+            if let e = course.spoken.first(where: { $0.id == id }) {
+                speak(e)
+            } else if course.practice[id] != nil {
+                speakRequest = UUID()
+                wordID = id
+                tab = 4
+            }
         }
     }
 
@@ -456,7 +466,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.5.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.6.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -540,6 +550,7 @@ private struct Vocabulary: View {
     let books: [Book]
     @Binding var saved: Set<String>
     @ObservedObject var voice: Pronunciation
+    let practice: [String:Practice]
     let speak: (String) -> Void
     @State private var search = ""
     @State private var collection = "All"
@@ -645,7 +656,9 @@ private struct Vocabulary: View {
                     }
                 }
                 HStack {
-                    if e.isLesson { Button("Speak") { speak(e.id) } }
+                    if practice[e.id] != nil {
+                        Button(e.isLesson ? "Speak" : "Practise word") { speak(e.id) }
+                    }
                     Spacer()
                     Button(saved.contains(e.id) ? "Remove bookmark" : "Bookmark") {
                         if saved.contains(e.id) { saved.remove(e.id) }

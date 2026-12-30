@@ -2,10 +2,69 @@ import Foundation
 
 @main
 struct Tests {
+    static func checkSpeaking(_ c: Course) throws {
+        precondition(c.words.count == 292 && c.practice.count == 377)
+        precondition(c.words.contains { $0.text == "ekkeri" })
+        precondition(c.words.contains { $0.text == "Mwaddib" })
+        precondition(ListeningRound(c,saved: []).questions.count == 5)
+        let saved: Set<String> = ["CCE_1","CCE_3","STILGAR_DUNE2_157"]
+        var r = ListeningRound(c,saved: saved)
+        precondition(Set(r.questions.map(\.id)) == ["CCE_1","CCE_3"])
+        let first = r.current!
+        precondition(Set(r.options[0]).count == 3 && r.options[0].contains(first.meaning))
+        r.next()
+        precondition(r.position == 0 && !r.answer("not a choice"))
+        let wrong = r.options[0].first { $0 != first.meaning }!
+        precondition(r.answer(wrong) && !r.answer(first.meaning))
+        r.next()
+        let next = r.current!.meaning
+        precondition(r.answer(next))
+        r.next()
+        precondition(r.current == nil && r.missed.map(\.id) == [first.id])
+        precondition(ListeningRound(c,saved: saved,retry: r.missed).questions.map(\.id) == [first.id])
+        let oldData = try JSONEncoder().encode(Study())
+        var old = try JSONDecoder().decode(Study.self,from: oldData)
+        precondition(old.heard == nil && old.understood == nil)
+        old.heard = 2
+        old.understood = 1
+        let restored = try JSONDecoder().decode(Study.self, from: JSONEncoder().encode(old))
+        precondition(restored == old)
+
+        let examples = [(730,1370),(515,1900),(310,2280),(460,900),(260,810)]
+        for (index,pair) in examples.enumerated() {
+            for period in [68,61] {
+                var x = (0..<6400).map { $0 % period == 0 ? 1.0 : 0.0 }
+                for f in [pair.0,pair.1,2900] {
+                    let a = 2.0*0.965*cos(2.0*Double.pi*Double(f)/8000.0)
+                    for j in 1..<x.count {
+                        let prev = a*x[j-1]
+                        let prev2 = j > 1 ? 0.965*0.965*x[j-2] : 0
+                        x[j] += prev-prev2
+                    }
+                }
+                let gain = 0.7/x.map { abs($0) }.max()!
+                let blank = [Float](repeating: 0,count: 1600)
+                let signal = blank + x.map { Float($0*gain) } + blank
+                let result = VoiceLab.analyse(signal, rate: 8000, listenForVowel: true)
+                precondition(result.vowel == ["a","e","i","o","u"][index])
+                precondition((760...810).contains(result.durationMs) && result.levels.count == 24)
+                precondition(result.advice(220,sound: nil).hasPrefix("Longer"))
+                precondition(result.advice(1800,sound: nil).hasPrefix("Shorter"))
+                precondition(VoiceLab.analyse(signal,rate: 8000,listenForVowel: false).vowel == nil)
+            }
+        }
+        let quiet = VoiceLab.analyse([Float](repeating: 0,count: 8000),rate: 8000,listenForVowel: true)
+        precondition(quiet.vowel == nil && quiet.warning != nil)
+        let loud = VoiceLab.analyse([Float](repeating: 1,count: 8000),rate: 8000,listenForVowel: true)
+        precondition(loud.vowel == nil && loud.warning != nil)
+        print("Speaking, listening and vowel checks passed")
+    }
+
     static func main() throws {
         let url = URL(fileURLWithPath: "apple/MuadDib.swiftpm/Resources/course.json")
         let data = try Data(contentsOf: url)
         let c = try Course.load(data)
+        try checkSpeaking(c)
         let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
         precondition((try? Course.load(Data(invalid.utf8))) == nil)
         precondition(normalized("Sa   FADla") == normalized("sa fadla"))

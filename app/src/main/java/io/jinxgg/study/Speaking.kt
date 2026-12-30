@@ -8,6 +8,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -59,6 +62,7 @@ internal class PracticeTake(private val context: Context, private val scope: Cor
             mic.setAudioSource(MediaRecorder.AudioSource.MIC)
             mic.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             mic.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            mic.setAudioChannels(1)
             mic.setAudioEncodingBitRate(96000)
             mic.setAudioSamplingRate(44100)
             mic.setOutputFile(checkNotNull(output).fd)
@@ -94,80 +98,239 @@ internal class PracticeTake(private val context: Context, private val scope: Cor
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Speaking(course: Course, index: Int, move: (Int) -> Unit) {
+internal fun Speaking(course: Course, index: Int, initialWord: String?, study: Study,
+                      update: (Study) -> Unit, move: (Int) -> Unit) {
+    val voice = LocalVoice.current
+    val terms = remember(course) { course.dictionary().associateBy { it.id } }
+    val words = remember(course) { course.words() }
+    var mode by remember { mutableStateOf(if (initialWord == null) "Phrases" else "Words") }
+    var word by remember { mutableIntStateOf(words.indexOfFirst { it.id == initialWord }.coerceAtLeast(0)) }
+    var sound by remember { mutableStateOf("a") }
+    var hide by remember { mutableStateOf(false) }
+    var choose by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    val entry = course.spoken[index]
+    val target = when (mode) {
+        "Words" -> words[word]
+        "Vowels" -> terms.getValue(soundExamples.getValue(sound))
+        else -> terms.getValue(entry.id)
+    }
+    var show by remember(mode,target.id) { mutableStateOf(false) }
+    DisposableEffect(mode,target.id) { onDispose { voice.leave() } }
+    DisplayTitle("Speak")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("Phrases","Words","Quiz","Vowels").forEach { name ->
+            FilterChip(mode == name,{ mode = name; choose = false; search = "" },{ Text(name) })
+        }
+    }
+    if (mode == "Quiz") {
+        EarTraining(course,study,update)
+    } else {
+        when (mode) {
+            "Phrases" -> {
+                // Written lessons and Build reuse identifiers and do not form speaking decks.
+                val lessons = course.lessons.filter { it.track == null || it.track == "Dialogue" }
+                val lesson = lessons.first { l -> l.steps.any { it.id == entry.id } }
+                Box {
+                    OutlinedButton({ choose = true }, modifier = Modifier.fillMaxWidth()) { Text(lesson.title + "    ▾") }
+                    DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
+                        lessons.forEach { l ->
+                            DropdownMenuItem(text = { Text(l.title) }, onClick = {
+                                choose = false
+                                val start = course.spoken.indexOfFirst { it.id == l.steps.first().id }
+                                if (start >= 0) move(start)
+                            })
+                        }
+                    }
+                }
+            }
+            "Words" -> {
+                OutlinedTextField(search,{ search = it }, singleLine = true,modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Find a word or meaning") },
+                    trailingIcon = { if (search.isNotEmpty()) TextButton({ search = "" }) { Text("Clear") } })
+                if (search.isNotBlank()) {
+                    val matches = remember(search) { words.lookup(search,"Film").take(5) }
+                    if (matches.isEmpty()) Text("No isolated word found. Try the full Dictionary.", color = Mist)
+                    matches.forEach { item ->
+                        Choice(item.text + " · " + item.meaning) {
+                            word = words.indexOfFirst { it.id == item.id }; search = ""; hide = false
+                        }
+                    }
+                }
+            }
+            "Vowels" -> {
+                Label("Isolated vowels · experimental")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    soundExamples.keys.forEach { v ->
+                        FilterChip(sound == v,{ sound = v },{ Text(v) },Modifier.weight(1f))
+                    }
+                }
+                Text(soundTips.getValue(sound))
+                Text("Listen to the example, then record only “$sound” for one second. The five-vowel estimate can vary by voice and microphone.",color = Mist)
+            }
+        }
+        Panel {
+            val label = when (mode) {
+                "Words" -> "Word ${word+1} / ${words.size}"
+                "Vowels" -> "Example for $sound"
+                else -> "Phrase ${index+1} / ${course.spoken.size}"
+            }
+            Label(label + "  ·  " + if (target.clip in voice.saved) "Offline" else "Online")
+            if (mode == "Phrases") Text(entry.cue, color = Mist, fontSize = 17.sp)
+            if (mode == "Vowels" || !hide || show) {
+                Heading(target.text.trimEnd('.', '!', '?'))
+                Text(target.meaning,color = Sand,fontSize = 19.sp)
+                Text(target.stress.orEmpty())
+            } else {
+                if (mode == "Words") Text(target.meaning)
+                Choice(if (mode == "Words") "Reveal word" else "Reveal phrase") { show = true }
+            }
+            val sample = course.practice.getValue(target.id)
+            Listen(checkNotNull(target.clip),sample)
+            HorizontalDivider()
+            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" })
+        }
+        if (mode != "Vowels") {
+            val isWord = mode == "Words"
+            val current = if (isWord) word else index
+            val count = if (isWord) words.size else course.spoken.size
+            fun go(n: Int) { if (isWord) word = n else move(n); search = "" }
+            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ go(current-1) },enabled = current > 0) { Text("Previous") }
+                TextButton({ hide = !hide; show = false }) { Text(if (hide) "Show text" else "From memory") }
+                TextButton({ go((current+1)%count) }) {
+                    Text(if (current == count-1) "Start over" else if (isWord) "Next word" else "Next phrase")
+                }
+            }
+        }
+    }
+    OfflinePanel(course.audio.size,course.audioBytes)
+}
+
+@Composable
+private fun Recorder(id: String, sample: Practice, sound: String?) {
     val context = LocalContext.current
     val voice = LocalVoice.current
     val take = voice.take
-    val entry = course.spoken[index]
-    val lesson = course.lessons.first { l -> l.steps.any { it.id == entry.id } }
-    var hide by remember { mutableStateOf(false) }
-    var show by remember(entry.id) { mutableStateOf(false) }
-    var choose by remember { mutableStateOf(false) }
-    DisposableEffect(entry.id) { onDispose { voice.leave() } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         take.warning = if (allowed) "Microphone ready. Tap Record when you’re ready."
             else "Allow microphone access in Settings to record. Listening still works."
     }
-    DisplayTitle("Speak")
-    Box {
-        OutlinedButton(onClick = { choose = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(lesson.title + "    ▾")
+    if (take.recording) {
+        Text("Recording   ${take.seconds} / $Limit s", color = Sand)
+        LinearProgressIndicator(progress = { take.seconds.toFloat()/Limit }, modifier = Modifier.fillMaxWidth())
+        Action("Stop recording") { take.finish() }
+    } else {
+        Action(if (take.data == null) "Record" else "Record again") {
+            voice.stop()
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                take.start()
+            else permission.launch(Manifest.permission.RECORD_AUDIO)
         }
-        DropdownMenu(expanded = choose, onDismissRequest = { choose = false }) {
-            course.lessons.filter { it.track != "Grammar" }.forEach { l ->
-                DropdownMenuItem(text = { Text(l.title) }, onClick = {
-                    choose = false
-                    move(course.spoken.indexOfFirst { it.id == l.steps.first().id })
-                })
+        take.data?.let { bytes ->
+            var result by remember(bytes) { mutableStateOf<SoundReport?>(null) }
+            LaunchedEffect(bytes) {
+                result = try {
+                    withContext(Dispatchers.Default) {
+                        val audio = AudioSamples.decode(bytes,13000)
+                        VoiceLab.analyse(audio.data,audio.rate,sound != null)
+                    }
+                } catch (e: CancellationException) { throw e }
+                  catch (_: Exception) { SoundReport(0,emptyList(),null,"Analysis unavailable. Compare by ear or try another take.") }
+            }
+            val feedback = result
+            if (feedback == null) Text("Checking your take…",color = Mist)
+            else {
+                if (feedback.durationMs > 0) {
+                    if (sound == null) Signal("Example",sample.durationMs,sample.levels,Sand)
+                    Signal("Your take",feedback.durationMs,feedback.levels,Mint)
+                }
+                Text(feedback.advice(sample.durationMs,sound),color = Sand)
+                if (sound == null) Text("Bars show relative loudness across each take. Timing alone can’t check the words.",color = Mist,fontSize = 13.sp)
+            }
+            Choice("Compare both") { voice.play(id,1f,compare = true,sample = sample) }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ if (voice.active == MyVoice) voice.stop() else voice.play(MyVoice,1f) }) {
+                    Text(if (voice.active == MyVoice) "Stop playback" else "Play mine")
+                }
+                TextButton({ voice.leave() }) { Text("Delete take") }
             }
         }
     }
+    take.warning?.let { Text(it,color = Sand) }
+    if (voice.failed == MyVoice) Text("Couldn’t play your take. Please record again.",color = Sand)
+    Text("One private take, up to 12 seconds. Leaving this exercise or the app clears it.",color = Mist,fontSize = 13.sp)
+}
+
+@Composable
+private fun Signal(label: String, duration: Int, levels: List<Int>, color: Color) {
+    Text("$label · $duration ms",color = color)
+    Canvas(Modifier.fillMaxWidth().height(38.dp)) {
+        val step = size.width/levels.size
+        levels.forEachIndexed { i,v ->
+            val x = (i+.5f)*step
+            val half = size.height*maxOf(v,6)/200
+            drawLine(color, Offset(x,center.y-half),Offset(x,center.y+half),step*.63f)
+        }
+    }
+}
+
+@Composable
+private fun EarTraining(course: Course, study: Study, update: (Study) -> Unit) {
+    val voice = LocalVoice.current
+    var round by remember { mutableStateOf<ListeningRound?>(null) }
+    var retry by remember { mutableStateOf(false) }
+    val active = round
+    val q = active?.current
+    var played by remember(active?.position,q?.id) { mutableStateOf(false) }
+    val savedCount = course.spoken.count { it.id in voice.saved }
     Panel {
-        Label("Phrase ${index+1} / ${course.spoken.size}   ·   " +
-            if (entry.id in voice.saved) "Offline" else "Online")
-        Text(entry.cue, color = Mist, fontSize = 17.sp)
-        if (!hide || show) {
-            Heading(entry.text)
-            Text(entry.meaning, color = Sand, fontSize = 19.sp)
-            Text(entry.stress)
-        } else Choice("Reveal phrase") { show = true }
-        Listen(entry.id)
-        HorizontalDivider()
-        if (take.recording) {
-            Text("Recording   ${take.seconds} / $Limit s", color = Sand)
-            LinearProgressIndicator(progress = { take.seconds.toFloat()/Limit }, modifier = Modifier.fillMaxWidth())
-            Action("Stop recording") { take.finish() }
-        } else {
-            Action(if (take.data == null) "Record" else "Record again") {
-                voice.stop()
-                if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                    take.start()
-                else permission.launch(Manifest.permission.RECORD_AUDIO)
-            }
-            if (take.data != null) {
-                Text("Compare the stress and vowel length. You’ll hear the reference first.", color = Mist)
-                Choice("Compare both") { voice.play(entry.id,1f,compare = true) }
-                Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton({ if (voice.active == MyVoice) voice.stop() else voice.play(MyVoice,1f) }) {
-                        Text(if (voice.active == MyVoice) "Stop playback" else "Play mine")
+        if (active == null || q == null) {
+            Label("Listening comprehension")
+            if (active != null) {
+                Heading("${active.questions.size-active.missed.size} / ${active.questions.size} correct")
+                if (active.missed.isNotEmpty()) {
+                    active.missed.forEach { Text(it.text + " · " + it.meaning) }
+                    Choice("Retry missed") {
+                        retry = true; played = false
+                        round = ListeningRound.start(course,voice.saved,active.missed)
                     }
-                    TextButton({ voice.leave() }) { Text("Delete take") }
                 }
             }
+            Text("Listen before choosing a meaning. Replay at either speed. No microphone needed.")
+            Text(if (savedCount == 0) "Online · Save the audio pack to play offline."
+                else "$savedCount phrases available offline. This round uses saved clips only.",color = Mist)
+            if (study.heard > 0) Text("First attempts · ${study.understood} of ${study.heard} correct")
+            Action(if (active == null) "Start listening" else "New round") {
+                retry = false; played = false; round = ListeningRound.start(course,voice.saved)
+            }
+        } else {
+            Label("Listen   ${active.position+1} / ${active.questions.size}")
+            Text("What did you hear?",fontSize = 21.sp)
+            Listen(q.id,course.practice.getValue(q.id)) { played = true }
+            if (active.choice != null) {
+                Text(if (active.choice == q.meaning) "Correct" else "You chose · ${active.choice}",color = Sand)
+                Heading(q.text)
+                Text(q.meaning)
+                Text(q.stress.orEmpty(),color = Mist)
+                Action(if (active.position == active.questions.lastIndex) "See results" else "Next question") {
+                    voice.stop(); round = active.next()
+                }
+            } else if (played) {
+                active.options[active.position].forEach { answer ->
+                    Choice(answer) {
+                        if (round == active) {
+                            round = active.answer(answer)
+                            if (!retry) update(study.copy(heard = study.heard+1,understood = study.understood + if (q.meaning == answer) 1 else 0))
+                        }
+                    }
+                }
+            } else Text("Play the clip through to reveal three meanings.",color = Mist)
+            TextButton({ voice.stop(); round = null }) { Text("End round") }
         }
-        take.warning?.let { Text(it,color = Sand) }
-        if (voice.failed == MyVoice) Text("Couldn’t play your take. Please record again.",color = Sand)
-        Text("One private take, up to 12 seconds. Leaving this phrase or the app clears it.", color = Mist, fontSize = 13.sp)
     }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton({ move(index - 1) },enabled = index > 0) { Text("Previous") }
-        TextButton({ hide = !hide; show = false }) { Text(if (hide) "Show text" else "From memory") }
-        TextButton({ move((index+1)%course.spoken.size) }) {
-            Text(if (index == course.spoken.lastIndex) "Start over" else "Next phrase")
-        }
-    }
-    OfflinePanel(course.audio.size,course.audioBytes)
 }
 
 @Composable

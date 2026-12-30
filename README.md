@@ -2,19 +2,27 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 speaking prompts and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 spoken prompts, 292 word practice targets and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
 ## Speak and compare
 
-1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 72 MB. Wait for **Ready offline · 433 recordings**. If you have the full v0.4.2 pack, the update fetches 33 clips, about 10.4 MB. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
-2. Select a lesson, or jump straight from a lesson card with **Practise speaking**. The Dictionary also has a speaking shortcut for each expression. Your written lesson stays in place.
+1. Open **Speak**. Scroll to **Offline audio** and tap **Download audio** while connected. The complete pack is about 72 MB. Wait for **Ready offline · 433 recordings**. A full v0.5.0 pack needs no further download. Interrupted downloads resume from the verified clips. **Remove downloads** clears the pack.
+2. In **Phrases**, select a lesson, or jump straight from a lesson card with **Practise speaking**. The Dictionary also has a speaking shortcut for each expression. Your written lesson stays in place.
 3. Listen at normal speed, then at 0.75×. Try **From memory** to respond to the English cue before revealing the text. Capitals in the phonetic line mark stress.
 4. Tap **Record**. If prompted, allow microphone access, then tap Record again when ready. **Stop recording** ends the take early. The limit is 12 seconds. **Play mine** plays your own voice. **Compare both** plays the reference, pauses, then plays your take.
-5. Listen for vowel length, repeated consonants and stressed syllables. Record again, delete the take or move to the next phrase. Spoken practice is self-assessed and leaves the 526 scheduled skills unchanged.
+5. Compare the duration and loudness bars. Try matching the pacing on another take. Listen for vowel length, repeated consonants and stressed syllables. The app keeps the 526 scheduled skills separate from speaking and listening practice.
+
+### Try M7 offline
+
+- **Speak → Words** lets you search 292 words by spelling or meaning. Try **ekkeri** (water) and **Mwaddib** (desert mouse). From Dictionary, **Practise word** opens the word on its own. **Listen** on the dictionary card plays the full source clip.
+- **Speak → Quiz** plays up to five short clips per round. Finish the clip to see three meanings. A partial pack gives you a round using saved prompts. With no saved prompts, you can stream the examples. Retry missed questions without changing the first-attempt count.
+- **Speak → Vowels** estimates which of *a, e, i, o, u* a sustained sound most resembles. Listen to the example word, then record only the selected sound for about one second. Leave a short pause at either end. The estimate can be wrong or inconclusive. Use it as an extra listening cue.
+
+The [practice guide](docs/voice-practice.md) explains the clip selections, timing and experimental recognition limits.
 
 ## Privacy and offline use
 
-The microphone is optional and requested only through Record. One temporary take stays on this device. Leaving the phrase, putting the app in the background, recording again or selecting Delete take discards it. No speech is uploaded. The app uses no account, tracking or cloud scoring.
+The microphone is optional and requested only through Record. One temporary take stays on this device. Changing the practice target, leaving Speak, putting the app in the background, recording again or selecting Delete take discards it. Quiz totals are saved with your progress. Microphone samples and analysis results stay out of the study journal. No speech is uploaded. The app uses no account, tracking or cloud scoring.
 
 Listening uses a verified local clip first. If that clip is missing or damaged, playback requests it from dedalvs.com. The server receives a normal network request including your IP address. Playback alone does not save the pack. Download audio saves each checked file in private storage excluded from backup. The course pins a SHA-256 digest for every clip. If a source file changes, review it and its digest before updating the catalogue. External links need a connection.
 

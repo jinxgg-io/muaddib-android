@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import java.io.File
 
-private class Clip(private val bytes: ByteArray) : MediaDataSource() {
+internal class Clip(private val bytes: ByteArray) : MediaDataSource() {
     override fun getSize() = bytes.size.toLong()
     override fun close() {}
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
@@ -90,7 +90,8 @@ internal class Pronunciation(context: Context, course: Course) {
         failed = id
     }
 
-    fun play(id: String, speed: Float, compare: Boolean = false) {
+    fun play(id: String, speed: Float, compare: Boolean = false,
+             sample: Practice? = null, heard: (() -> Unit)? = null) {
         if (take.recording) return
         stop()
         active = id
@@ -98,7 +99,10 @@ internal class Pronunciation(context: Context, course: Course) {
         request = scope.launch {
             try {
                 val data = if (id == MyVoice) checkNotNull(take.data)
-                    else withContext(Dispatchers.IO) { store.load(id) }
+                    else withContext(Dispatchers.IO) {
+                        val bytes = store.load(id)
+                        if (sample == null) bytes else AudioSamples.decode(bytes,sample.endMs).excerpt(sample)
+                    }
                 ensureActive()
                 val clip = MediaPlayer()
                 player = clip
@@ -111,6 +115,7 @@ internal class Pronunciation(context: Context, course: Course) {
                 clip.setOnCompletionListener { mp ->
                     if (mp !== player) return@setOnCompletionListener
                     stop()
+                    heard?.invoke()
                     if (compare && take.data != null) {
                         active = MyVoice
                         request = scope.launch { delay(400); play(MyVoice,1f) }
@@ -135,7 +140,7 @@ internal class Pronunciation(context: Context, course: Course) {
 internal val LocalVoice = staticCompositionLocalOf<Pronunciation> { error("No player") }
 
 @Composable
-internal fun Listen(id: String) {
+internal fun Listen(id: String, sample: Practice? = null, heard: (() -> Unit)? = null) {
     val voice = LocalVoice.current
     val current = voice.active == id
     DisposableEffect(voice, id) {
@@ -143,7 +148,7 @@ internal fun Listen(id: String) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
-            onClick = { if (current) voice.stop() else voice.play(id, 1f) },
+            onClick = { if (current) voice.stop() else voice.play(id, 1f, sample = sample, heard = heard) },
             enabled = !voice.take.recording,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             contentPadding = PaddingValues(horizontal = 10.dp)
@@ -155,7 +160,7 @@ internal fun Listen(id: String) {
             Text(if (!current) "Listen" else if (voice.loading) "Cancel" else "Stop")
         }
         OutlinedButton(
-            onClick = { voice.play(id, .75f) },
+            onClick = { voice.play(id, .75f, sample = sample, heard = heard) },
             enabled = !voice.take.recording,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)
