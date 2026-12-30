@@ -19,7 +19,9 @@ class LessonSmokeTest {
     }
 
     private fun searchFor(text: String) {
-        ui.onNode(hasSetTextAction()).performTextInput(text).performImeAction()
+        val field = ui.onNode(hasSetTextAction())
+        field.performTextInput(text)
+        field.performImeAction()
         // The system keyboard resizes the window independently of Compose.
         val window = ui.activity.window
         ui.waitUntil(10_000) {
