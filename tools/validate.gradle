@@ -23,8 +23,14 @@ def checkCourse = { course ->
     course.expanded.each { row ->
         assert row.focus && row.series && row.title && row.url.startsWith('https://')
         assert literary.containsAll(row.synopsis + row.excerpt)
+        if (row.story) {
+            assert row.kind == 'Collection' && row.story.title && row.story.note
+            assert row.story.url.startsWith('https://reactormag.com/') && row.story.terms
+            assert literary.containsAll(row.story.terms)
+        }
         if (row.sample) {
-            assert row.sample.startsWith('https://www.penguinrandomhouse.com/books/') || row.sample.startsWith('https://us.macmillan.com/books/')
+            assert row.sample.startsWith('https://www.penguinrandomhouse.com/books/') || row.sample.startsWith('https://us.macmillan.com/books/') ||
+                row.sample == 'https://www.bookbrowse.com/excerpts/index.cfm/book_number/484/dune-house-atreides'
         } else assert !row.excerpt
     }
     assert course.timingFocus.size() >= 5 && course.timingFocus*.id.unique().size() == course.timingFocus.size()
@@ -33,7 +39,13 @@ def checkCourse = { course ->
         assert course.practice[target.id] && word.text ==~ /[^ ]+/ && target.gapMs in 50..500
     }
     assert course.tutor.size() >= 8 && course.tutor*.id.toSet().size() == course.tutor.size()
-    course.tutor.each { scene ->
+    def situations = course.tutor + course.expeditions
+    assert course.expeditions.size() >= 6 && situations*.id.toSet().size() == situations.size()
+    course.expeditions.each { scene ->
+        assert scene.role && scene.nodes.every { it.stage }
+        assert scene.nodes.count { !it.picks } >= 2
+    }
+    situations.each { scene ->
         assert scene.id && scene.title && scene.setting && scene.nodes[0].picks
         def reachable = [0] as Set
         scene.nodes.eachWithIndex { node, index ->

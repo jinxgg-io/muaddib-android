@@ -59,8 +59,8 @@ jobs:
           name: android-test-reports
           path: app/build/reports/
   apple:
-    # Use a separate runner pool on retry if the first Mac cannot be allocated.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
+    # Prefer Apple Silicon for the simulator. Keep the Intel pool available for retries.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-26-intel' }}
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'

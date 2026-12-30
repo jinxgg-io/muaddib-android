@@ -82,7 +82,7 @@ No explicit mention by name. The novel mentions a battle language and the privat
 
 **M5.4 is partial.** Full-volume text searches cover 0 of the 21 additional titles below. The [official reading order](https://dunenovels.com/chronological-order-of-dune-books/) identifies the 17 Brian Herbert and Kevin J. Anderson novels and three collections. The encyclopedia has a separate bibliographic record. Verify the author and section within a collection before assigning a source.
 
-By 31 December 2026 we had compared 193 existing book labels with 20 official synopses and 18 publisher excerpts. We used the offline scanner’s case and punctuation normalisation and whole-term matching. The two right columns count distinct matching labels in each source, including repeated labels across works. The first two samples (14 and 15) cover 2,581 and 2,011 whitespace-separated words respectively. For the other 16, we searched the text under Read Excerpt on the linked Macmillan editions, excluding purchase information, blurbs and reviews. For Mentats we used the first copy of the repeated excerpt. We excluded ordinary English “scattering” during the evacuation in 7. A kindjal in 8 designates a scout and needs a separate sense check. A dash means no sample was checked.
+By 31 December 2026 we had compared 193 existing book labels with 20 official synopses and 19 excerpts. We used the offline scanner’s case and punctuation normalisation and whole-term matching. The two right columns count distinct matching labels in each source, including repeated labels across works. The first two samples (14 and 15) cover 2,581 and 2,011 whitespace-separated words respectively. For 16 samples, we searched the text under Read Excerpt on the linked Macmillan editions, excluding purchase information, blurbs and reviews. For Mentats we used the first copy of the repeated excerpt. We excluded ordinary English “scattering” during the evacuation in 7. A kindjal in 8 designates a scout and needs a separate sense check. A dash means no sample was checked.
 
 | ID | Title | Group or editor | Coverage | Synopsis | Sample |
 | ---: | --- | --- | --- | ---: | ---: |
@@ -92,7 +92,7 @@ By 31 December 2026 we had compared 193 existing book labels with 20 official sy
 | 10 | [Sisterhood of Dune](https://dunenovels.com/sisterhood-of-dune-2/) | Great Schools of Dune | Synopsis and [publisher sample](https://us.macmillan.com/books/9781250319722/sisterhoodofdune/) | 1 | 1 |
 | 11 | [Mentats of Dune](https://dunenovels.com/mentats-of-dune-2/) | Great Schools of Dune | Synopsis and [publisher sample](https://us.macmillan.com/books/9781427236340/mentatsofdune/) | 1 | 2 |
 | 12 | [Navigators of Dune](https://dunenovels.com/navigators-of-dune-2/) | Great Schools of Dune | Synopsis and [publisher sample](https://us.macmillan.com/books/9781250329288/navigatorsofdune/) | 2 | 2 |
-| 13 | [House Atreides](https://dunenovels.com/house-atreides/) | Prelude to Dune | Synopsis | 3 | — |
+| 13 | [House Atreides](https://dunenovels.com/house-atreides/) | Prelude to Dune | Synopsis and [six-page excerpt](https://www.bookbrowse.com/excerpts/index.cfm/book_number/484/dune-house-atreides) | 3 | 4 |
 | 14 | [House Harkonnen](https://dunenovels.com/house-harkonnen/) | Prelude to Dune | Synopsis and [publisher sample](https://www.penguinrandomhouse.com/books/78810/dune-house-harkonnen-by-brian-herbert-and-kevin-j-anderson/#excerpt) | 1 | 7 |
 | 15 | [House Corrino](https://dunenovels.com/house-corrino/) | Prelude to Dune | Synopsis and [publisher sample](https://www.penguinrandomhouse.com/books/78807/dune-house-corrino-by-brian-herbert-and-kevin-j-anderson/#excerpt) | 3 | 5 |
 | 16 | [Princess of Dune](https://dunenovels.com/princess-of-dune/) | Heroes of Dune | Synopsis and [publisher sample](https://us.macmillan.com/books/9781250906212/princessofdune/) | 3 | 3 |
@@ -108,13 +108,19 @@ By 31 December 2026 we had compared 193 existing book labels with 20 official sy
 | 26 | [Sands of Dune](https://dunenovels.com/sands-of-dune/) | Supplementary collections | Synopsis and [publisher sample](https://us.macmillan.com/books/9781250805683/sandsofdune/) | 2 | 10 |
 | 27 | [The Dune Encyclopedia](https://openlibrary.org/books/OL7501861M/The_Dune_Encyclopedia) | Edited by Willis E. McNelly · 1984 | Bibliography only | 0 | — |
 
-There were 31 synopsis matches and 92 excerpt matches across 43 distinct spellings. In **Dictionary → Expanded universe**, open a title to see those spellings separately. Each link points back to the original novel card for comparison. A spelling match alone establishes neither the meaning in the later work nor its language. No new scored items, audio or translations were inferred. A zero applies only to the material checked.
+There were 31 synopsis matches and 96 excerpt matches across 44 distinct spellings. In **Dictionary → Expanded universe**, open a title to see those spellings separately. Each link points back to the original novel card for comparison. A spelling match alone establishes neither the meaning in the later work nor its language. No new scored items, audio or translations were inferred. A zero applies only to the material checked.
 
 For a new review, select the number from the corresponding table in the offline tool. For example, use `python book_review.py --book 14 --out harkonnen-review.json house-harkonnen.epub` for a readable copy of *House Harkonnen*. The report records the selected source class and limits its findings to the supplied text. For an anthology, record the individual story or essay alongside any candidate locations.
 
+### House Atreides and Tales of Dune in v0.9.0
+
+For **House Atreides** we compared the text on all six [BookBrowse excerpt pages](https://www.bookbrowse.com/excerpts/index.cfm/book_number/484/dune-house-atreides) with the 193 labels. The unique hits were Bene Gesserit, Melange, Spacing Guild and Pre-spice mass. The last term appears on [page 6 of the sample](https://www.bookbrowse.com/excerpts/index.cfm/book_number/484/page_number/6/dune-house-atreides). There was no explicit Chakobsa marker in this sample.
+
+For **Tales of Dune**, [Kevin J. Anderson’s contents list](https://kjablog.com/tales-of-dune-just-released/) identifies eight stories in the expanded edition. In passages from the separately published [Red Plague](https://reactormag.com/dune-red-plague/), Draigo Roget is identified as a Mentat educated on Lampadas. These are two reading links in the app. We checked available passages only. This evidence is separate from the 19 samples, the anthology text and its match totals. The seven other stories and the collected edition remain open.
+
 ### Reading notes from the publisher excerpts
 
-The 16 added samples include the Legends, Great Schools and Caladan trilogies, Princess of Dune, Paul of Dune, The Winds of Dune, Hunters of Dune, Sandworms of Dune, The Road to Dune and Sands of Dune. No explicit Chakobsa marker turned up in those excerpts. The zero for The Battle of Corrin records a completed sample search. In The Heir of Caladan, Usul occurs in a dream. In Sands of Dune, the scene with Mapes describes water collection. Each sample has an individual note in the app. A sample link can open a different format of the work from the one used for a later full-text review.
+The 16 Macmillan samples from v0.8.0 include the Legends, Great Schools and Caladan trilogies, Princess of Dune, Paul of Dune, The Winds of Dune, Hunters of Dune, Sandworms of Dune, The Road to Dune and Sands of Dune. No explicit Chakobsa marker turned up in those excerpts. The zero for The Battle of Corrin records a completed sample search. In The Heir of Caladan, Usul occurs in a dream. In Sands of Dune, the scene with Mapes describes water collection. Each sample has an individual note in the app. A sample link can open a different format of the work from the one used for a later full-text review.
 
 
 The following observations apply only to the excerpts linked in rows 14 and 15. Use the scene descriptions to find the passages across editions. The two new candidates are outside the automated list of 193 spellings.
@@ -145,7 +151,7 @@ The launcher reads only the clippings file. Portable-device transfer temporarily
 
 ## Check a readable file on Windows
 
-1. Download the Book Review ZIP from [the release](https://github.com/jinxgg-io/muaddib-android/releases/tag/v0.8.0) and extract it to a writable folder. Keep private reading files outside the public checkout.
+1. Download the Book Review ZIP from [the release](https://github.com/jinxgg-io/muaddib-android/releases/tag/v0.9.0) and extract it to a writable folder. Keep private reading files outside the public checkout.
 2. With Python 3.10 or later installed, double-click **Review-Books.cmd**. The Windows file picker uses the standard Python Tk component. No extra packages or account access are needed.
 3. Choose a readable TXT file, an exported HTML notebook, My Clippings.txt or an unencrypted text EPUB. Enter the book number from the table. Use one book per run. For individual files you select the title yourself. Check that the input really belongs to that title.
 4. Open the numbered JSON report in the extracted folder. The tool refuses to overwrite a report. Move the old one before repeating the same volume.

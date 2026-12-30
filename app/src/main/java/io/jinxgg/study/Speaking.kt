@@ -37,6 +37,7 @@ internal class PracticeTake(private val context: Context, private val scope: Cor
     var data by mutableStateOf<ByteArray?>(null)
         private set
     var warning by mutableStateOf<String?>(null)
+    var rated by mutableStateOf(false)
     private var recorder: MediaRecorder? = null
     private var output: RandomAccessFile? = null
     private var timer: Job? = null
@@ -51,6 +52,7 @@ internal class PracticeTake(private val context: Context, private val scope: Cor
         runCatching { output?.close() }
         output = null
         data = null
+        rated = false
         warning = null
     }
 
@@ -238,7 +240,9 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
                 Label("Consonant timing · experimental")
                 Text("Listen for the dip around the doubled letters. This measures a quiet interval only.",color = Mist)
             }
-            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" },focus,timing)
+            Recorder(target.clip,sample,sound.takeIf { mode == "Vowels" },focus,timing) { kind,rating ->
+                update(study.copy(cueVotes = study.cueVotes.vote(kind,rating)))
+            }
         }
         if (mode != "Vowels") {
             val isWord = mode == "Words"
@@ -254,11 +258,26 @@ internal fun Speaking(course: Course, index: Int, initialWord: String?, study: S
             }
         }
     }
+    if (study.cueVotes.counts.isNotEmpty()) Panel {
+        Label("Your cue feedback · this device")
+        CueVotes.kinds.forEach { kind ->
+            Text(kind)
+            Text(study.cueVotes.summary(kind),color = Mist)
+        }
+        var reset by remember { mutableStateOf(false) }
+        TextButton({ reset = true }) { Text("Clear cue feedback") }
+        if (reset) AlertDialog(onDismissRequest = { reset = false },
+            title = { Text("Clear your cue feedback?") },
+            text = { Text("Your learning progress stays saved.") },
+            confirmButton = { TextButton({ reset = false; update(study.copy(cueVotes = CueVotes())) }) { Text("Clear") } },
+            dismissButton = { TextButton({ reset = false }) { Text("Cancel") } })
+    }
     OfflinePanel(course.audio.size,course.audioBytes)
 }
 
 @Composable
-private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelFocus?, timing: TimingFocus?) {
+internal fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelFocus?, timing: TimingFocus?,
+                      rate: (String,String) -> Unit) {
     val context = LocalContext.current
     val voice = LocalVoice.current
     val take = voice.take
@@ -309,6 +328,20 @@ private fun Recorder(id: String, sample: Practice, sound: String?, focus: VowelF
                     Text(if (voice.active == MyVoice) "Stop playback" else "Play mine")
                 }
                 TextButton({ voice.leave() }) { Text("Delete take") }
+            }
+            if (feedback != null && feedback.warning == null && !take.rated) {
+                val kind = if (sound != null || focus != null) "Vowel" else if (timing != null) "Interval" else "Pacing"
+                var givingFeedback by remember(bytes) { mutableStateOf(false) }
+                if (!givingFeedback) TextButton({ givingFeedback = true }) { Text("Rate this cue") }
+                else {
+                    Text("Was the $kind cue helpful? Only counts stay on this device.",color = Mist)
+                    CueVotes.options.forEach { label -> Choice(label) {
+                        if (!take.rated && take.data === bytes) {
+                            take.rated = true
+                            rate(kind,label)
+                        }
+                    } }
+                }
             }
         }
     }

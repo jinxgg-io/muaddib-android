@@ -35,13 +35,13 @@ The [shared course](../apple/MuadDib.swiftpm/Resources/course.json) keeps the fi
 
 | Collection | Entries | Contents |
 | --- | ---: | --- |
-| Film | 765 | 116 speaking prompts, 428 word forms, 202 background and battle cry cards, 2 further recorded phrases and 17 written examples |
+| Film | 772 | 116 speaking prompts, 428 word forms, 202 background and battle cry cards, 2 further recorded phrases and 24 written examples |
 | Grammar | 196 | 7 independent pronouns, 94 distinct noun spellings and 95 verb spellings |
 | Literary | 9 | Terms, names and fragments linked to explicit language attributions |
 | Fremen | 94 | Fremen expressions, names, customs and desert terminology |
 | Novel | 90 | Other terms explained in context without a Chakobsa attribution |
 
-The 1,154 entries have 1,131 distinct case-insensitive strings. Across Film and Grammar there are 661 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 202 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
+The 1,161 entries have 1,138 distinct case-insensitive strings. Across Film and Grammar there are 667 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 202 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
 
 ### What the dialogue index covers
 
@@ -51,7 +51,7 @@ The [dialogue index](dialogue-index.csv) records a row per recording ID. Append 
 - The [first film’s Fremen battle cries](https://dedalvs.com/work/dune/misc/battlecries.pdf) add 17 IDs. Their [recordings](https://dedalvs.com/work/dune/audio/) use a separate directory.
 - Of the 300 exact matches, 54 enter lessons and 202 enter the dictionary as references. Another 31 repeat spellings, seven recitations remain outside the course, five show phonetic conflicts and one has a conflicting recording title. See the entries for scene 23 line 2 and scene 29 line 7. A held item has no score or download.
 - For each selected clip, the review compared the recording ID, file title, written line, pronunciation guide and English cue. Two missing letter pairs in the extracted text were resolved against both the title and phonetic guide. Decoding the file metadata and pinning the bytes check file identity. A native speaker or independent linguist has yet to review the course.
-- The written examples come from [Dune production notes](https://dedalvs.com/work/dune/misc/) and [Part Two production notes](https://dedalvs.com/work/dune-part-two/misc/), including the Fremen background sheet, inscriptions and translation requests. Follow each card to the individual PDF. Two of the 19 examples now have matching master recordings. The remaining 17 are silent.
+- The written examples come from [Dune production notes](https://dedalvs.com/work/dune/misc/) and [Part Two production notes](https://dedalvs.com/work/dune-part-two/misc/), including the Fremen background sheet, inscriptions and translation requests. Follow each card to the individual PDF. Two of the 19 examples now have matching master recordings. The remaining 17 are silent. Another seven written examples were added in v0.9.0.
 
 ## M5.3 · Film review
 
@@ -69,6 +69,14 @@ The 17 master recordings support 86 additional contextual word forms. Two of tho
 For doubled consonants written with two letters, the [pronunciation guide](https://dedalvs.com/work/dune/misc/chakobsa_pronunciation.pdf) repeats only the first letter in ordinary spelling. The pronunciation line may write out both sounds. Other consonant mismatches remain on hold. Related spellings help with search. For example, **Qithlasha** finds **Qithlas-ha**, with the lesson spelling retained for grading.
 
 The [creator archive](https://dedalvs.com/work/) was checked again on 31 December 2026. We found production guides for the first two films. We could not verify an equivalent public dialogue guide for *Dune: Part Three* or *Dune: Prophecy*. Both remain outside the scored course. The screen status for each row in this audit is unchecked.
+
+### M5.3 follow-up in v0.9.0
+
+Scene 112 in the [Part Two production guide](https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=49) has a recording ID on PDF page 48 and the translation, sound guide and gloss on page 49. In the [Imaginary Worlds interview](https://static1.squarespace.com/static/5f9f06c44dd1ed19b7080797/t/65fdcee38396e65a1e391bf3/1711132387986/When%2BAll%2BIs%2BSaid%2Bin%2BDune%2Btranscript.pdf#page=15), David J. Peterson and Jessie Sams discuss the elapsed-time expression and the choice of walking as a metaphor for age (pp. 14–16). They also discuss background speech that can go unsubtitled (p. 17). Checking subtitles alone will miss some material.
+
+We added six contextual forms, *jahaash*, *kalagash*, *nairgevi*, *barthaa*, *wadzih* and *uuth*, plus the age expression as one unit. In particular, keep the directional and possessive meaning of *kalagash* together. Read *wadzih* in contrast with the existing card for *vadzih*. The sound guide and word-by-word gloss take precedence over inconsistent transcriptions in the interview.
+
+All seven cards are written examples. PAUL_DUNE2_146B still exceeds the per-clip limit. It remains outside the audio pack and no timestamp or screen credit was inferred. The earlier film audit is a recording inventory. The seven additions do not change the counts of clips, isolated word targets or scored prompts.
 
 ## M6 · Build
 

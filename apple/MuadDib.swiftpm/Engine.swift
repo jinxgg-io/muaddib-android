@@ -190,6 +190,7 @@ struct Course: Codable {
     let reference: [Term]
     let practice: [String:Practice]
     let listening: [[String]]
+    let expeditions: [TutorScene]
     let tutor: [TutorScene]
     let timingFocus: [TimingFocus]
     let vowelFocus: [VowelFocus]
@@ -213,7 +214,10 @@ struct Course: Codable {
         guard c.version == 1, c.category == "Creator documented",
               c.expanded.map(\.number) == Array(7...27),
               c.tutor.count >= 8, Set(c.tutor.map(\.id)).count == c.tutor.count,
-              c.tutor.allSatisfy({ $0.valid(Set(c.spoken.map(\.id))) }),
+              c.expeditions.count >= 6,
+              Set((c.tutor + c.expeditions).map(\.id)).count == c.tutor.count + c.expeditions.count,
+              c.expeditions.allSatisfy({ $0.role != nil && $0.goalCount >= 2 && $0.nodes.allSatisfy { $0.stage != nil } }),
+              (c.tutor + c.expeditions).allSatisfy({ $0.valid(Set(c.spoken.map(\.id))) }),
               c.timingFocus.count >= 5, Set(c.timingFocus.map(\.id)).isSubset(of: c.words.map(\.id)),
               c.timingFocus.allSatisfy({ (50...500).contains($0.gapMs) }),
               c.conversations.count >= 10,
@@ -281,6 +285,7 @@ struct Study: Codable, Equatable {
     var completed = Set<Int>()
     // Optional counters let v0.5.0 snapshots decode without a migration.
     var coach: Coach?
+    var cueVotes: CueVotes?
     var coaching: Coach {
         get { coach ?? Coach() }
         set { coach = newValue }
@@ -398,6 +403,19 @@ struct ListeningRound {
 struct VowelFocus: Codable, Identifiable {
     let id, vowel: String
     let holdMs: Int?
+}
+
+struct CueVotes: Codable, Equatable {
+    static let kinds = ["Vowel","Interval","Pacing"]
+    static let options = ["Useful","Misleading","Unsure"]
+    var counts = [String:Int]()
+    mutating func vote(_ kind: String, _ result: String) {
+        guard Self.kinds.contains(kind), Self.options.contains(result) else { return }
+        counts[kind + "/" + result,default: 0] += 1
+    }
+    func summary(_ kind: String) -> String {
+        Self.options.map { $0 + " " + String(counts[kind + "/" + $0] ?? 0) }.joined(separator: " · ")
+    }
 }
 
 struct TimingFocus: Codable, Identifiable { let id: String; let gapMs: Int }
@@ -571,7 +589,12 @@ enum VoiceLab {
     }
 }
 
+struct Story: Codable {
+    let title, url, note: String
+    let terms: [String]
+}
 struct ExpandedSource: Codable {
+    let story: Story?
     let number: Int
     let title, kind, series, focus, url: String
     let synopsis, excerpt: [String]
@@ -579,7 +602,9 @@ struct ExpandedSource: Codable {
 
     func matches(_ text: String) -> Bool {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return q.isEmpty || ([title, kind, series, focus] + synopsis + excerpt).contains { $0.localizedCaseInsensitiveContains(q) }
+        let labels = synopsis + excerpt + (story?.terms ?? [])
+        let fields = [title, kind, series, focus, story?.title ?? ""]
+        return q.isEmpty || (fields + labels).contains { $0.localizedCaseInsensitiveContains(q) }
     }
 }
 
@@ -861,6 +886,16 @@ extension SoundReport {
 struct TutorScene: Codable, Identifiable {
     let id, title, setting: String
     let nodes: [TutorNode]
+    let role: String?
+    var length: Int {
+        var count = 0, index = 0
+        while let pick = nodes[index].picks.first {
+            index = pick.next
+            count += 1
+        }
+        return count
+    }
+    var goalCount: Int { nodes.filter { $0.picks.isEmpty }.count }
     func valid(_ prompts: Set<String>) -> Bool {
         guard nodes.first?.picks.isEmpty == false else { return false }
         var reachable = Set([0])
@@ -879,11 +914,17 @@ struct TutorScene: Codable, Identifiable {
 }
 struct TutorNode: Codable {
     let partner, cue, why: String
+    let stage: String?
     let picks: [Reply]
     let corrections: [String:String]
 }
 struct Reply: Codable { let answer: String; let next: Int }
-struct Turn: Codable, Equatable { let node: Int; let answer: String; let assisted: Bool }
+struct Turn: Codable, Equatable {
+    let node: Int
+    let answer: String
+    let assisted: Bool
+    var spoken: Bool?
+}
 struct Chat: Codable, Equatable {
     let scene: String
     var node = 0
@@ -891,7 +932,21 @@ struct Chat: Codable, Equatable {
     var draft = ""
     var hint = false
     var feedback: String?
-    func topic(_ c: Course) -> TutorScene { c.tutor.first { $0.id == scene }! }
+    var speaking: Bool?
+    var intent: String?
+    func topic(_ c: Course) -> TutorScene { (c.tutor + c.expeditions).first { $0.id == scene }! }
+    mutating func select(_ c: Course, _ id: String) {
+        guard speaking == true, prompt(c).picks.contains(where: { $0.answer == id }) else { return }
+        intent = id
+        hint = true
+    }
+    var summary: String {
+        let typed = turns.filter { $0.spoken != true }
+        var parts = [String]()
+        if !typed.isEmpty { parts.append("\(typed.filter { !$0.assisted }.count) / \(typed.count) unaided") }
+        if typed.count < turns.count { parts.append("\(turns.count-typed.count) spoken · self-reviewed") }
+        return parts.joined(separator: "  ·  ")
+    }
     func prompt(_ c: Course) -> TutorNode { topic(c).nodes[node] }
     func finished(_ c: Course) -> Bool { prompt(c).picks.isEmpty }
 }
@@ -911,7 +966,18 @@ struct Plan: Codable, Equatable {
     var score: Int { answers.filter { $0 }.count }
 }
 
+struct Trails: Codable, Equatable {
+    var games = [String:Chat]()
+    var outcomes = Set<String>()
+    func reached(_ id: String) -> Int { outcomes.filter { $0.hasPrefix(id + "/") }.count }
+}
+
 struct Coach: Codable, Equatable {
+    private var checkpoints: Trails?
+    var trails: Trails {
+        get { checkpoints ?? Trails() }
+        set { checkpoints = newValue }
+    }
     var active: Chat?
     var history = [Chat]()
     var weak = Set<String>()
@@ -934,24 +1000,50 @@ struct Coach: Codable, Equatable {
         guard active?.finished(c) != false, c.tutor.contains(where: { $0.id == scene }) else { return }
         active = Chat(scene: scene)
     }
-    mutating func reply(_ c: Course, _ value: String) {
-        guard let chat = active, !chat.finished(c), !value.allSatisfy(\.isWhitespace) else { return }
+    mutating func startTrip(_ c: Course, _ id: String) {
+        guard c.expeditions.contains(where: { $0.id == id }),
+              trails.games[id]?.finished(c) != false else { return }
+        trails.games[id] = Chat(scene: id)
+    }
+    func chat(_ trip: String?) -> Chat? {
+        if let trip { return trails.games[trip] }
+        return active
+    }
+    mutating func store(_ chat: Chat) {
+        if trails.games[chat.scene] != nil { trails.games[chat.scene] = chat }
+        else if active?.scene == chat.scene { active = chat }
+    }
+    mutating func confirm(_ c: Course, _ expected: Chat, recorded: Bool) {
+        guard recorded, let chat = trails.games[expected.scene] ?? active, chat == expected,
+              chat.speaking == true, let id = chat.intent,
+              let pick = chat.prompt(c).picks.first(where: { $0.answer == id }) else { return }
+        progress(c,chat,pick,spoken: true)
+    }
+    mutating func reply(_ c: Course, _ value: String, trip: String? = nil) {
+        guard var chat = self.chat(trip), chat.speaking != true,
+              !chat.finished(c), !value.allSatisfy(\.isWhitespace) else { return }
         let node = chat.prompt(c)
         guard let pick = node.picks.first(where: { c.entry($0.answer).accepts(value) }) else {
-            active?.draft = value
+            chat.draft = value
             if let known = c.items.first(where: { $0.accepts(value) }) {
-                active?.feedback = node.corrections[known.id] ?? "“\(known.meaning)” is a different response. \(node.why)"
+                chat.feedback = node.corrections[known.id] ?? "“\(known.meaning)” is a different response. \(node.why)"
             } else {
-                active?.feedback = "I can’t verify this wording. Check word breaks or show the documented replies."
+                chat.feedback = "I can’t verify this wording. Check word breaks or show the documented replies."
             }
+            store(chat)
             return
         }
-        let assisted = chat.hint || chat.feedback != nil
-        let turn = Turn(node: chat.node,answer: pick.answer,assisted: assisted)
-        let next = Chat(scene: chat.scene,node: pick.next,turns: chat.turns + [turn])
-        active = next
+        progress(c,chat,pick,spoken: false)
+    }
+    private mutating func progress(_ c: Course, _ chat: Chat, _ pick: Reply, spoken: Bool) {
+        let assisted = !spoken && (chat.hint || chat.feedback != nil)
+        let turn = Turn(node: chat.node,answer: pick.answer,assisted: assisted,spoken: spoken)
+        let next = Chat(scene: chat.scene,node: pick.next,turns: chat.turns + [turn],speaking: spoken)
+        store(next)
         if assisted { weak.insert(c.entry(pick.answer).recallKey) }
-        if next.finished(c) { history = Array(([next] + history).prefix(10)) }
+        guard next.finished(c) else { return }
+        if trails.games[next.scene] != nil { trails.outcomes.insert("\(next.scene)/\(next.node)") }
+        history = Array(([next] + history).prefix(10))
     }
 
     // Only first attempts on later calendar days count towards retention.

@@ -47,6 +47,20 @@ internal data class ListeningRound(
 }
 
 data class VowelFocus(val id: String, val vowel: String, val holdMs: Int?)
+// Voluntary local judgments about the cue, never the speaker.
+data class CueVotes(val counts: Map<String,Int> = emptyMap()) {
+    fun vote(kind: String, result: String): CueVotes {
+        if (kind !in kinds || result !in options) return this
+        val key = "$kind/$result"
+        return copy(counts = counts + (key to (counts.getOrDefault(key,0)+1)))
+    }
+    fun summary(kind: String) = options.joinToString(" · ") { "$it ${counts.getOrDefault("$kind/$it",0)}" }
+    companion object {
+        val kinds = listOf("Vowel","Interval","Pacing")
+        val options = listOf("Useful","Misleading","Unsure")
+    }
+}
+
 data class TimingFocus(val id: String, val gapMs: Int)
 internal data class SoundReport(
     val durationMs: Int, val levels: List<Int>, val vowel: String?, val warning: String?,

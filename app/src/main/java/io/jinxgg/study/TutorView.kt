@@ -11,18 +11,40 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun TutorView(
     c: Course, study: Study, day: Long, mode: String,
-    open: (String) -> Unit, save: (Coach) -> Unit, link: (String) -> Unit
+    open: (String) -> Unit, save: (Coach) -> Unit, link: (String) -> Unit,
+    rate: (String,String) -> Unit
 ) {
     val coach = study.coach
-    val plan = study.dailyPlan(c,day)
+    val trip = mode.takeIf { it.startsWith("trip/") }?.substringAfter("/")
     val current = coach.active?.takeUnless { it.finished(c) }
     val focus = LocalFocusManager.current
     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween) {
-        if (mode != "hub") TextButton({ open("hub") }) { Text("Daily overview") }
+        if (trip != null) TextButton({ open("trips") }) { Text("Expeditions") }
+        else if (mode != "hub") TextButton({ open("hub") }) { Text("Daily overview") }
         TextButton({ open("") }) { Text("Save and close") }
     }
     when (mode) {
+        "trips" -> {
+            Heading("Expeditions")
+            Label("${coach.trails.outcomes.size} / ${c.expeditions.sumOf { it.goalCount() }} endings")
+            Text("Take a role and make decisions over five or six turns. Each expedition remembers where you stopped.",color = Mist)
+            c.expeditions.forEach { scene ->
+                val game = coach.trails.games[scene.id]
+                val pending = game?.finished(c) == false
+                Panel {
+                    Label("${scene.role} · ${coach.trails.reached(scene.id)} / ${scene.goalCount()} endings")
+                    Heading(scene.title)
+                    Text(scene.setting,color = Mist)
+                    if (game != null) Text(game.prompt(c).stage.orEmpty(),color = Sand)
+                    Choice(if (pending) "Resume · ${scene.title}" else if (game != null) "Replay · ${scene.title}" else "Start · ${scene.title}") {
+                        save(coach.startTrip(c,scene.id))
+                        open("trip/${scene.id}")
+                    }
+                }
+            }
+        }
         "hub" -> {
+            val plan = study.dailyPlan(c,day)
             Heading("Daily plan")
             Label("${coach.currentStreak(day)} day streak   ·   best ${coach.best}   ·   ${coach.days} days complete")
             Panel {
@@ -44,6 +66,7 @@ internal fun TutorView(
             Choice(if (current != null) "Resume · ${current.topic(c).title}" else "Conversation tutor") {
                 open(if (current != null) "chat" else "topics")
             }
+            Choice("Expeditions") { open("trips") }
             Panel {
                 Label("Retention · daily plan")
                 if (coach.returns == 0) Text("Measured when a card returns on a later day.")
@@ -60,13 +83,14 @@ internal fun TutorView(
             if (coach.history.isNotEmpty()) {
                 Label("Recent conversations · last 10")
                 coach.history.forEachIndexed { index,chat ->
-                    Choice("${index+1} · ${chat.topic(c).title} · ${chat.turns.count { !it.assisted }}/${chat.turns.size} unaided") {
+                    Choice("${index+1} · ${chat.topic(c).title} · ${chat.summary()}") {
                         open("past$index")
                     }
                 }
             }
         }
         "plan" -> {
+            val plan = study.dailyPlan(c,day)
             val card = plan.current
             if (plan.day != day || coach.plan?.day != day || card == null) {
                 Text("Open the overview for today’s plan.")
@@ -101,7 +125,7 @@ internal fun TutorView(
         }
         "topics" -> {
             Heading("Conversation tutor")
-            Text("Choose a situation and type a reply. Your words decide the next turn. These are practice scenes using documented lines.",color = Mist)
+            Text("Type or speak a reply. Your choices shape the next turn. Each scene uses documented lines.",color = Mist)
             if (current != null) Choice("Resume · ${current.topic(c).title}") { open("chat") }
             else c.tutor.forEach { scene ->
                 Panel {
@@ -114,45 +138,56 @@ internal fun TutorView(
             }
         }
         else -> {
-            val chat = if (mode == "chat") coach.active else
+            val chat = if (mode == "chat" || trip != null) coach.chat(trip) else
                 mode.removePrefix("past").toIntOrNull()?.let { coach.history.getOrNull(it) }
             if (chat != null) {
                 val scene = chat.topic(c)
                 val node = chat.prompt(c)
                 val done = chat.finished(c)
                 Heading(scene.title)
+                node.stage?.let {
+                    Dunes(scene.length(),chat.turns.size,scene.id)
+                    Label("${scene.role}   /   $it   ·   ${chat.turns.size} / ${scene.length()}")
+                }
                 Text(scene.setting,color = Mist)
-                if (done) Label("${chat.turns.count { !it.assisted }} / ${chat.turns.size} unaided")
+                if (done) Label(chat.summary())
                 Panel {
                     Label(if (done) "Closing line" else "Partner · turn ${chat.turns.size+1}")
                     ModelLine(c.entry(node.partner),c,link)
                 }
                 Text(node.cue)
-                if (!done) {
-                    TutorInput(chat.draft) { save(coach.copy(active = chat.copy(draft = it))) }
+                if (!done && chat.speaking) {
+                    SpokenReply(c,chat,coach,save,link,rate)
+                } else if (!done) {
+                    Choice("Speak reply") {
+                        focus.clearFocus()
+                        save(coach.store(chat.copy(speaking = true)))
+                    }
+                    TutorInput(chat.draft) { save(coach.store(chat.copy(draft = it))) }
                     chat.feedback?.let { Text(it,color = Sand) }
                     Action("Send reply",chat.draft.isNotBlank()) {
                         focus.clearFocus()
-                        save(coach.reply(c,chat.draft))
+                        save(coach.reply(c,chat.draft,trip))
                     }
                     if (!chat.hint) Choice("Show replies · with help") {
                         focus.clearFocus()
-                        save(coach.copy(active = chat.copy(hint = true)))
+                        save(coach.store(chat.copy(hint = true)))
                     } else {
                         Text(node.why,color = Mist)
                         node.picks.forEach { pick ->
                             val e = c.entry(pick.answer)
-                            Choice("${e.text}  ·  ${e.meaning}") { save(coach.reply(c,e.text)) }
+                            Choice("${e.text}  ·  ${e.meaning}") { save(coach.reply(c,e.text,trip)) }
                         }
                     }
-                } else if (current == null) Choice("Choose a scene") { open("topics") }
+                } else if (scene.role != null) Choice("More expeditions") { open("trips") }
+                else if (current == null) Choice("Choose a scene") { open("topics") }
                 if (chat.turns.isNotEmpty()) Label("Transcript")
                 chat.turns.forEach { turn ->
                     val prior = scene.nodes[turn.node]
                     Panel {
-                        Label("Partner")
+                        Label(prior.stage ?: "Partner")
                         ModelLine(c.entry(prior.partner),c,link)
-                        Label(if (turn.assisted) "You · with help" else "You · unaided")
+                        Label(if (turn.spoken) "You · spoken · self-reviewed" else if (turn.assisted) "You · with help" else "You · unaided")
                         ModelLine(c.entry(turn.answer),c,link)
                         Text(prior.why,color = Mist)
                     }
@@ -175,4 +210,47 @@ private fun ModelLine(e: Entry, c: Course, link: (String) -> Unit) {
     Text(e.meaning)
     if (!e.isGrammar) Listen(e.id,c.practice[e.id])
     TextButton({ link(e.source(c)) },contentPadding = PaddingValues(0.dp)) { Text(e.credits(c)+" ↗") }
+}
+
+@Composable
+private fun SpokenReply(c: Course, chat: Chat, coach: Coach, save: (Coach) -> Unit,
+                        link: (String) -> Unit, rate: (String,String) -> Unit) {
+    val voice = LocalVoice.current
+    val take = voice.take
+    val node = chat.prompt(c)
+    DisposableEffect(chat.scene,chat.node,chat.intent) { onDispose { voice.leave() } }
+    val chosen = node.picks.firstOrNull { it.answer == chat.intent }
+    if (chosen == null) {
+        Label("What do you want to say?")
+        Text("Choose the meaning, then record and compare. You decide when to continue. Speech is ungraded.",color = Mist)
+        node.picks.forEach { pick ->
+            Choice(c.entry(pick.answer).meaning) { save(coach.store(chat.select(c,pick.answer))) }
+        }
+    } else {
+        val e = c.entry(chosen.answer)
+        val sample = c.practice.getValue(e.id)
+        Panel {
+            Label(if (e.id in voice.saved) "Your line · offline" else "Your line · online example")
+            ModelLine(e,c,link)
+            Text(e.stress,color = Mist)
+            Recorder(e.id,sample,null,c.vowelFocus.firstOrNull { it.id == e.id },
+                c.timingFocus.firstOrNull { it.id == e.id },rate)
+            if (take.data != null && !take.recording) {
+                Text("Listen back. Confirm the line you practised or record it again. Your take will be deleted.",color = Mist)
+                Action("Confirm my reply") {
+                    val updated = coach.confirm(c,chat,take.data != null && !take.recording)
+                    voice.leave()
+                    save(updated)
+                }
+            }
+        }
+        if (node.picks.size > 1) Choice("Change reply") {
+            voice.leave()
+            save(coach.store(chat.copy(intent = null)))
+        }
+    }
+    Choice("Type instead") {
+        voice.leave()
+        save(coach.store(chat.copy(speaking = false,intent = null)))
+    }
 }

@@ -2,7 +2,20 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 spoken prompts, 292 word practice targets and 1,154 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+An independent fan project for studying film Chakobsa. Android and iPad share 74 lessons, 116 spoken prompts, 292 word practice targets and 1,161 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+
+## Spoken replies and expeditions · v0.9.0
+
+**Learn → Expeditions → Market at dawn** puts you in charge of the caravan’s supplies. Greet the stallholder, then ask for coffee on one trip and supplies on the next. Watch the route markers fill as you move through each location. The six expeditions have 75 paths and 12 endings. Each saves its own checkpoint independently of the shorter conversation tutor, lessons and daily plan.
+
+1. Choose **Speak reply** in an expedition or any of the eight tutor scenes. Listen to the other speaker, then select what you intend to say in English. You can also type throughout.
+2. Listen to your line, check the stress and tap **Record**. Stop within 12 seconds. **Play mine** and **Compare both** help you decide whether to try again.
+3. **Confirm my reply** advances along the selected branch and discards the recording. The app does not transcribe or grade speech. The journal stores the selected line and a self-review flag. Written recall, weaknesses and retention stay separate. **Type instead** works without a microphone. If you have already seen the model reply, the typed answer counts as assisted.
+4. Save the 433 recordings in **Speak** for offline comparisons. **Rate this cue** optionally records your judgment of a pronunciation hint. Review or clear those counters in **Speak**. No recording, acoustic measurement or feedback leaves the device.
+
+**Explore** explains how the language expresses age. Look up *wadzih* or *twelve* in **Dictionary → Film**. Seven additions come from the Part Two production guide. In **Expanded universe**, see the House Atreides excerpt and the separate Red Plague reading note.
+
+See the [v0.9.0 release notes](releases/v0.9.0.md) and [research register](docs/research.md).
 
 ## Daily plan and offline tutor · v0.8.0
 
@@ -23,7 +36,7 @@ Open **Learn → Conversations**. Start **At the gate**, greet the traveller and
 - **Save and close** keeps your place, including the selected route and any typed draft. The next visit resumes that activity. **End practice** returns to the list. Your regular lesson and its due dates stay in place.
 - **Review → Vocabulary mastery** opens the progress view. Expand **Show what needs practice** to inspect weak items. A new prompt shows the partner’s translation. After one unaided answer it disappears. After two, type the answer. A hint or miss resets the streak and offers choices. A correction advances the story without earning mastery. Existing typing stages seed the streak until the first attempt here.
 - Three consecutive unaided answers count as mastered. The 116 spoken prompts and 292 single-word targets overlap by 31 entries, which share progress. **Personal revision** selects up to five attempted or bookmarked prompts. **Practise five words** includes new words too. Misses and due typing come first in both. The five most recently attempted items with successful streaks move behind other eligible items. The stats measure recall, with no microphone grading.
-- **Dictionary → Expanded universe** covers 21 additional sources, including 18 publisher excerpts. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
+- **Dictionary → Expanded universe** covers 21 additional sources, including 19 excerpts and separate notes on one short story. Search **Fremkit**, expand **House Harkonnen**, then tap the term to see its original book card. Only the publisher sample was available for that text search. Full-volume review remains open.
 
 The [roadmap audit](docs/roadmap.md) tracks each milestone and its unresolved work.
 
@@ -51,7 +64,7 @@ The [practice guide](docs/voice-practice.md) explains the clip selections, timin
 
 ## Privacy and offline use
 
-The microphone is optional and requested only through Record. One temporary take stays on this device. Changing the practice target, leaving Speak, putting the app in the background, recording again or selecting Delete take discards it. Quiz totals are saved with your progress. Microphone samples and analysis results stay out of the study journal. No speech is uploaded. The app uses no account, tracking or cloud scoring.
+The microphone is optional and requested only through Record. One temporary take stays on this device. Changing the practice target, leaving Speak or a spoken turn, putting the app in the background, recording again or selecting Delete take discards it. Quiz totals are saved with your progress. Microphone samples and analysis results stay out of the study journal. No speech is uploaded. The app uses no account, tracking or cloud scoring.
 
 Listening uses a verified local clip first. If that clip is missing or damaged, playback requests it from dedalvs.com. The server receives a normal network request including your IP address. Playback alone does not save the pack. Download audio saves each checked file in private storage excluded from backup. The course pins a SHA-256 digest for every clip. If a source file changes, review it and its digest before updating the catalogue. External links need a connection.
 
@@ -66,7 +79,7 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 - **Learn → Build → Sentences** opens lessons 51–62. Try **One listener or many**. Preview the examples, choose the missing word, build the sentence with one spare word and translate it from English. Each question targets one documented reading. Listen to the recording after answering.
 - **Learn → Build → Forms** opens lessons 63–74. Start with **Change the speaker** or **Give water a role**. Choose the form that fits the new context, then type it from memory. In **Dictionary → Grammar** and **Review → Grammar**, filter by word family to compare all the forms together.
 - **Dictionary → Books** lets you select any of the six original novels. Open the source notes for **Children of Dune** and look up **Ghanima**, then try **God Emperor of Dune → Kanawa**. Expand a card for its page reference. The same book picker is available in **Review** for ungraded flashcards.
-- **Dictionary** includes 765 film entries, 196 grammar forms and 193 book cards. The book cards cover 9 literary Chakobsa examples, 94 Fremen and desert terms and 90 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
+- **Dictionary** includes 772 film entries, 196 grammar forms and 193 book cards. The book cards cover 9 literary Chakobsa examples, 94 Fremen and desert terms and 90 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
 - Try **Film → Muad’Dib** to find *Mwaddib* through a related spelling, **Grammar → measure** for the verb tables, or **Dialogue → coffee** to hear a production example. Each card links to its source. Use the same filters for flashcards.
 - Try **water**, then tap **ekkeri**. The card gives the stress, its position in a recorded line and a link to the production PDF. Save it with **Bookmark** and practise with **Review → Bookmarks**. On Android select **Use bookmarks**. Search ignores punctuation and spacing. Typed exercises still check spelling.
 - **Explore** links the affirmative from lesson 3 to a longer production example. **Review** offers scheduled practice, flashcards and a bookmarks filter.

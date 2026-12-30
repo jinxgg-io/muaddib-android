@@ -2,6 +2,95 @@ import Foundation
 
 @main
 struct Tests {
+    static func checkExpeditions(_ c: Course) throws {
+        var count = 0
+        var endings = Set<String>()
+        func walk(_ coach: Coach, _ trip: String?) throws {
+            let chat = coach.chat(trip)!
+            let node = chat.prompt(c)
+            precondition(c.practice[node.partner] != nil)
+            if chat.finished(c) {
+                count += 1
+                precondition(chat == coach.history.first)
+                precondition(chat.turns.allSatisfy { $0.spoken == true && !$0.assisted })
+                precondition(!chat.summary.contains("unaided") && coach.weak.isEmpty && coach.returns == 0)
+                if let trip {
+                    precondition(chat.turns.count == chat.topic(c).length && chat.turns.count >= 5)
+                    precondition(coach.trails.outcomes.contains("\(trip)/\(chat.node)"))
+                    endings.formUnion(coach.trails.outcomes)
+                    precondition(coach.active?.scene == "dawn")
+                }
+                return
+            }
+            for p in node.picks {
+                let e = c.entry(p.answer)
+                precondition(c.practice[e.id] != nil)
+                var target = chat
+                target.speaking = true
+                target.select(c,p.answer)
+                var saved = coach
+                saved.store(target)
+                var next = try JSONDecoder().decode(Coach.self,from: JSONEncoder().encode(saved))
+                next.confirm(c,target,recorded: false)
+                next.reply(c,e.text,trip: trip)
+                precondition(saved == next)
+                next.confirm(c,target,recorded: true)
+                precondition(next.chat(trip)?.node == p.next && next.chat(trip)?.intent == nil)
+                let advanced = next
+                next.confirm(c,target,recorded: true)
+                precondition(advanced == next)
+                var typed = coach, previous = chat
+                previous.speaking = false
+                typed.store(previous)
+                typed.reply(c,e.text,trip: trip)
+                precondition(typed.chat(trip)?.node == p.next)
+                try walk(next,trip)
+            }
+        }
+        for scene in c.tutor {
+            var coach = Coach()
+            coach.start(c,scene.id)
+            try walk(coach,nil)
+        }
+        precondition(count == 50)
+        for scene in c.expeditions {
+            var coach = Coach()
+            coach.start(c,"dawn")
+            coach.startTrip(c,scene.id)
+            try walk(coach,scene.id)
+        }
+        precondition(count == 125 && endings.count == 12)
+        var s = Study()
+        s.coaching.start(c,"dawn")
+        s.coaching.active?.draft = "Sa"
+        s = try JSONDecoder().decode(Study.self,from: JSONEncoder().encode(s))
+        precondition(s.coaching.trails == Trails() && s.cueVotes == nil)
+        s.coaching.startTrip(c,"market")
+        s.coaching.startTrip(c,"worm")
+        var market = s.coaching.trails.games["market"]!
+        let pick = market.prompt(c).picks[0].answer
+        market.speaking = true
+        market.select(c,pick)
+        market.intent = nil
+        market.speaking = false
+        s.coaching.store(market)
+        s.coaching.reply(c,c.entry(pick).text,trip: "market")
+        precondition(s.coaching.trails.games["market"]?.turns.first?.assisted == true)
+        precondition(s.coaching.active?.draft == "Sa" && s.coaching.trails.games["worm"]?.node == 0)
+        var votes = CueVotes()
+        votes.vote("Vowel","Useful")
+        votes.vote("unknown","Useful")
+        votes.vote("Interval","arbitrary")
+        precondition(votes.counts == ["Vowel/Useful":1])
+        let written = c.reference.filter { $0.location.contains("PAUL_DUNE2_146B") }
+        precondition(written.count == 7 && written.allSatisfy { $0.clip == nil && $0.screen == nil })
+        precondition(c.expanded.first { $0.number == 13 }?.excerpt.count == 4)
+        let anthology = c.expanded.first { $0.matches("Red Plague") }
+        precondition(anthology?.story?.terms == ["Lampadas","Mentat"] && anthology?.sample == nil)
+        precondition(c.expanded.reduce(0) { $0 + $1.excerpt.count } == 96)
+        print("Verified 125 spoken paths, 12 expedition endings and isolated text scoring")
+    }
+
     static func checkTutor(_ c: Course) throws {
         var count = 0
         func walk(_ coach: Coach) {
@@ -232,7 +321,7 @@ struct Tests {
         precondition(s.history.active?.independent == 5 && s.progress.isEmpty)
         precondition(c.expanded.first { $0.matches("Hulasikali Wala") }?.number == 14)
         precondition(c.expanded.first { $0.matches("Hadith") }?.number == 15)
-        precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 18)
+        precondition(c.expanded.count == 21 && c.expanded.filter { $0.sample != nil }.count == 19)
         precondition(c.expanded.first { $0.matches("fremkit") }?.title == "House Harkonnen")
     }
 
@@ -314,6 +403,7 @@ struct Tests {
         try checkConversations(c)
         try checkRevision(c)
         try checkTutor(c)
+        try checkExpeditions(c)
         checkRhythm(c)
         let invalid = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "true", with: "false")
         precondition((try? Course.load(Data(invalid.utf8))) == nil)
@@ -332,7 +422,7 @@ struct Tests {
         precondition(state.progress.count == 526 && state.completed == Set(c.lessons.indices))
         precondition(c.lessons.count == 74 && c.items.count == 152 && c.spoken.count == 116 && c.audio.count == 433)
         let terms = c.dictionary
-        precondition(terms.count == 1154 && terms.lookup("", "Film").count == 765)
+        precondition(terms.count == 1161 && terms.lookup("", "Film").count == 772)
         precondition(terms.lookup("", "Lessons").count == 116)
         precondition(terms.lookup("", "Dialogue").count == 256)
         let bank = c.lessons.filter { $0.track == "Build" }.flatMap(\.steps)

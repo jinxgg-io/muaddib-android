@@ -103,6 +103,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
     BackHandler(enabled = article || talk || tutor.isNotEmpty() || page != 0) {
         when {
             article -> article = false
+            tutor.startsWith("trip/") -> tutor = "trips"
             tutor.isNotEmpty() -> tutor = if (tutor == "hub") "" else "hub"
             talk -> talk = false
             else -> page = 0
@@ -128,7 +129,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
             val turn = when (tutor) {
                 "plan" -> study.coach.plan?.index
                 "chat" -> study.coach.active?.node
-                else -> null
+                else -> study.coach.trails.games[tutor.removePrefix("trip/")]?.node
             }
             key(page,article,talk,tutor,turn,showStats,if (talk) study.journey.active?.turns?.size to study.journey.active?.index else null,if (page == 0) r?.index else null, r?.lesson) {
                 val scroll = rememberScrollState()
@@ -172,6 +173,12 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 TextButton({ link(course.source) }) { Text("Phrase sheet ↗") }
                                 TextButton({ link("https://dedalvs.com/work/dune-part-two/misc/audio/") }) { Text("All 20 recordings ↗") }
                             }
+                            Panel {
+                                Label("How do you say your age?")
+                                Text("The creators describe age as years walked. In the council passage, wadzih marks elapsed time. Compare vadzih, which means now. Search the Film dictionary for wadzih or twelve to see the written examples.")
+                                TextButton({ link("https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=49") }) { Text("Scene 112 · page 49 ↗") }
+                                TextButton({ link("https://static1.squarespace.com/static/5f9f06c44dd1ed19b7080797/t/65fdcee38396e65a1e391bf3/1711132387986/When%2BAll%2BIs%2BSaid%2Bin%2BDune%2Btranscript.pdf#page=15") }) { Text("Creator interview · page 15 ↗") }
+                            }
                             Label("Field notes   /   02")
                             Heading("What does the chant mean?")
                             Panel {
@@ -184,10 +191,12 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.8.0",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.9.0",color = Mist)
                         }
                         tutor.isNotEmpty() -> TutorView(course,study,today,tutor,{ tutor = it },
-                            { update(study.copy(coach = it)) },::link)
+                            { update(study.copy(coach = it)) },::link) { kind,rating ->
+                            update(study.copy(cueVotes = study.cueVotes.vote(kind,rating)))
+                        }
                         talk -> Conversations(course,study,today,update,showStats,{ showStats = it },
                             { id,asWord ->
                                 talk = false
@@ -197,6 +206,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                         page == 1 -> {
                             Dunes()
                             DisplayTitle("Your path")
+                            Choice("Expeditions") { tutor = "trips" }
                             Choice("Conversation tutor") { tutor = "topics" }
                             Choice("Conversations") { showStats = false; talk = true }
                             TrackPicker(track) { track = it }

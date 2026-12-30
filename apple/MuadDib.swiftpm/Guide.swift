@@ -33,6 +33,43 @@ private let panel = Color(red: 0.15, green: 0.15, blue: 0.22)
 private let storageKey = "io.jinxgg.study.session.v1"
 
 struct Dunes: View {
+    var stops = 0
+    var reached = 0
+    var theme = ""
+    private var sky: Color {
+        switch theme {
+        case "patrol": return .indigo
+        case "survival": return .brown
+        case "water-share": return .teal
+        case "council-fire": return .red
+        case "worm": return Color(red: 0.75,green: 0.40,blue: 0.12)
+        default: return .orange
+        }
+    }
+    private func trail(_ g: inout GraphicsContext, _ size: CGSize) {
+        guard stops > 0 else { return }
+        var previous: CGPoint?
+        for i in 0...stops {
+            let x = size.width * (0.08 + 0.84 * CGFloat(i) / CGFloat(stops))
+            let y = size.height * (i.isMultiple(of: 2) ? 0.80 : 0.69)
+            let p = CGPoint(x: x, y: y)
+            if let previous {
+                var segment = Path()
+                segment.move(to: previous)
+                segment.addLine(to: p)
+                g.stroke(segment,with: .color(i <= reached ? Color.mint : Color.white.opacity(0.45)),lineWidth: 2)
+            }
+            previous = p
+        }
+        for i in 0...stops {
+            let x = size.width * (0.08 + 0.84 * CGFloat(i) / CGFloat(stops))
+            let y = size.height * (i.isMultiple(of: 2) ? 0.80 : 0.69)
+            let r: CGFloat = i == reached ? 6 : 3
+            let dot = CGRect(x: x-r,y: y-r,width: 2*r,height: 2*r)
+            g.fill(Path(ellipseIn: dot.insetBy(dx: -3,dy: -3)),with: .color(night))
+            g.fill(Path(ellipseIn: dot),with: .color(i <= reached ? Color.mint : Color.white))
+        }
+    }
     var body: some View {
         Canvas { g, size in
             let w = size.width, h = size.height
@@ -67,9 +104,10 @@ struct Dunes: View {
                 dune.closeSubpath()
                 g.fill(dune,with: .color(color))
             }
+            trail(&g,size)
         }
-        .frame(height: 155)
-        .background(LinearGradient(colors: [Color.indigo.opacity(0.48), .orange.opacity(0.85)],
+        .frame(height: stops > 0 ? 116 : 155)
+        .background(LinearGradient(colors: [Color.indigo.opacity(0.48), sky.opacity(0.85)],
                                    startPoint: .top, endPoint: .bottom))
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .accessibilityHidden(true)
@@ -373,6 +411,7 @@ struct Guide: View {
         Dunes()
         Text("YOUR PATH").font(.custom("SandsDisplay-Regular", size: 24, relativeTo: .title2)).tracking(1)
         HStack {
+            Button("Expeditions") { tutor = TutorPage(mode: "trips") }
             Button("Conversation tutor") { tutor = TutorPage(mode: "topics") }
             Button("Conversations") { showStats = false; talk = true }
         }.buttonStyle(.bordered)
@@ -483,6 +522,12 @@ struct Guide: View {
                 Text("Follow along with all 20 reference recordings. The numbers on the phrase sheet match the audio filenames.")
                 Link("Phrase sheet ↗",destination: URL(string:course.source)!)
                 Link("All 20 recordings ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/misc/audio/")!)
+                Group {
+                    Text("How do you say your age?").font(.headline).foregroundColor(sand)
+                    Text("The creators describe age as years walked. In the council passage, wadzih marks elapsed time. Compare vadzih, which means now. Search the Film dictionary for wadzih or twelve to see the written examples.")
+                    Link("Scene 112 · page 49 ↗",destination: URL(string:"https://dedalvs.com/work/dune-part-two/master_dune2_dialogue.pdf#page=49")!)
+                    Link("Creator interview · page 15 ↗",destination: URL(string:"https://static1.squarespace.com/static/5f9f06c44dd1ed19b7080797/t/65fdcee38396e65a1e391bf3/1711132387986/When%2BAll%2BIs%2BSaid%2Bin%2BDune%2Btranscript.pdf#page=15")!)
+                }
                 Text("What does the chant mean?").heading()
                 Text("What we can check").font(.headline).foregroundColor(sand)
                 Text("A transcription records one reading of the sounds. Music can stretch a vowel across several beats. The written form alone cannot settle the meaning.")
@@ -490,7 +535,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.8.0").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.9.0").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -951,6 +996,12 @@ private struct ExpandedLibrary: View {
                     ForEach(s.synopsis, id: \.self) { word in Button(word) { lookup(word) } }
                 }
                 if let url = URL(string: s.url) { Link("Source ↗",destination: url) }
+                if let story = s.story, let url = URL(string: story.url) {
+                    Text("Separate story · " + story.title).foregroundColor(sand)
+                    Text(story.note)
+                    ForEach(story.terms,id: \.self) { word in Button(word) { lookup(word) } }
+                    Link("Story source ↗",destination: url)
+                }
                 if let sample = s.sample, let url = URL(string: sample) {
                     Text("Publisher excerpt").foregroundColor(sand)
                     if s.excerpt.isEmpty { Text("No matching terms in this sample") }

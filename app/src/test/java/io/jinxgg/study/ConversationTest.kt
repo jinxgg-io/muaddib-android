@@ -138,7 +138,7 @@ class ConversationTest {
         assertEquals(21,c.expanded.size)
         assertEquals(14,c.expanded.single { it.matches("Hulasikali Wala") }.number)
         assertEquals(15,c.expanded.single { it.matches("Hadith") }.number)
-        assertEquals(18,c.expanded.count { it.sample != null })
+        assertEquals(19,c.expanded.count { it.sample != null })
         assertEquals("House Harkonnen",c.expanded.single { it.matches("fremkit") }.title)
         c.expanded.flatMap { it.synopsis + it.excerpt }.forEach { label ->
             assertEquals(label,c.reference.lookup(label,"Books").first().text)

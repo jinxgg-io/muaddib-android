@@ -37,6 +37,7 @@ class UpgradeTest {
                 // Recreate the saved shape from v0.7.0, before per-turn results existed.
                 val old = gson.toJsonTree(study.dialogue(pending)).asJsonObject
                 old.remove("coach")
+                old.remove("cueVotes")
                 old.getAsJsonObject("journey").apply {
                     remove("stats")
                     getAsJsonObject("active").remove("retry")
@@ -52,6 +53,7 @@ class UpgradeTest {
                 assertEquals("Sha",restored.journey.active?.draft)
                 assertEquals(0,restored.journey.stats.answered)
                 assertEquals(Coach(),restored.coach)
+                assertEquals(CueVotes(),restored.cueVotes)
                 assertEquals(Progress(1,11),restored.progress["CCE_1/1/read"])
                 val store = AudioStore(dir,mapOf(id to digest)) { error("Network used during upgrade") }
                 assertArrayEquals(bytes,runBlocking { store.load(id) })

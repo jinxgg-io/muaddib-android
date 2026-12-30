@@ -206,6 +206,12 @@ fun ExpandedLibrary(c: Course, link: (String) -> Unit, lookup: (String) -> Unit)
                     source.synopsis.forEach { word -> TextButton({ lookup(word) }) { Text(word) } }
                 }
                 TextButton({ link(source.url) }) { Text("Source ↗") }
+                source.story?.let { story ->
+                    Label("Separate story · " + story.title)
+                    Text(story.note)
+                    story.terms.forEach { word -> TextButton({ lookup(word) }) { Text(word) } }
+                    TextButton({ link(story.url) }) { Text("Story source ↗") }
+                }
                 source.sample?.let { url ->
                     Label("Publisher excerpt")
                     if (source.excerpt.isEmpty()) Text("No matching terms in this sample")

@@ -1,11 +1,12 @@
 package io.jinxgg.study
 
+data class Story(val title: String, val url: String, val terms: List<String>, val note: String)
 data class ExpandedSource(
     val number: Int, val title: String, val kind: String, val series: String,
     val focus: String, val url: String, val synopsis: List<String>,
-    val sample: String?, val excerpt: List<String>
+    val sample: String?, val excerpt: List<String>, val story: Story? = null
 ) {
-    fun matches(q: String) = (listOf(title,kind,series,focus) + synopsis + excerpt).any { it.contains(q.trim(),true) }
+    fun matches(q: String) = (listOf(title,kind,series,focus) + synopsis + excerpt + story?.terms.orEmpty() + story?.title.orEmpty()).any { it.contains(q.trim(),true) }
 }
 
 data class Exchange(val partner: String?, val cue: String, val answer: String, val options: List<String>) {

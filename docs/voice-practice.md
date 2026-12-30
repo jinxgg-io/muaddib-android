@@ -58,11 +58,21 @@ We verified the 433 file digests and ran the Android analyser over the 377 pract
 
 No audio model download is required. Neither the microphone take nor its measurements enter the study journal. First-attempt statistics measure text replies. The prototype cannot verify the words spoken, assess consonants, or grade a spoken sentence.
 
+### Further checks in v0.9.0
+
+The Android word analyser was also run in vowel focus mode on every remaining practice spelling with a single written vowel nucleus (a single a, e, i, o or u, optionally doubled). The selection excludes the 11 existing focus words. On *Ats*, *Sah*, *ish*, *chos*, *nat*, *zih*, *than*, *ker*, *sa*, *ru*, *ho*, *lek* and *sot*, all 13 results at each of 16 kHz and 44.1 kHz were inconclusive. The two rates use the same source clips. This is a coverage check on development material and gives no independent accuracy estimate. No new vowel targets were enabled. Keep the existing confidence and duration checks until independent evaluation.
+
+When feedback is available, **Rate this cue** offers Useful, Misleading or Unsure. The app counts at most one voluntary judgment per take locally, grouped by vowel, quiet interval or pacing. See **Speak → Your cue feedback** after rating a cue. Clear those counts without changing progress. The counters omit audio, words, dates and acoustic measurements. They reflect perceived usefulness only.
+
+In an expedition or the conversation tutor, **Speak reply** lets the learner choose the intended meaning and use the same recorder. A take is required for confirmation, but the learner determines its content and quality. Returning to the scene restores the selected intent and requires a fresh recording. A fallback to typed input after revealing the reference is assisted. No speech result enters recall scheduling.
+
 ### Physical device checklist
 
 1. Save all recordings. Enable airplane mode and open **Words → Vowel focus**. Try **bii**, then **hu**. Compare your take with the reference at normal speed.
 2. Repeat a word with a shorter vowel, then leave the microphone quiet. Check for an appropriate cue or an inconclusive result. Note the word, device and displayed result if feedback seems wrong. Keep recordings private.
 3. In Phrases try a line first smoothly, then with a long break. Revisit **Progress** and confirm the voice exercises left all recall scores unchanged.
+4. With audio saved, open Market at dawn and speak a reply in airplane mode. Compare both recordings, then change the reply. Verify the old take is gone. Deny microphone access and switch to typing. Background the app during another take and verify that resuming requires a new recording.
+5. Rate a cue, try to rate it twice and check the totals after reopening. Clear the totals, then check the lesson position and bookmarks.
 
 ## Testing
 

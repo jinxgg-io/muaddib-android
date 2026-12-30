@@ -15,8 +15,8 @@ class EngineTest {
 
     @Test fun dictionarySearchAndBookmarksKeepSourcesSeparate() {
         val all = course.dictionary()
-        assertEquals(1154,all.size)
-        assertEquals(765,all.lookup("","Film").size)
+        assertEquals(1161,all.size)
+        assertEquals(772,all.lookup("","Film").size)
         assertEquals(116,all.lookup("","Lessons").size)
         assertEquals(256,all.lookup("","Dialogue").size)
         assertEquals(196,all.lookup("","Grammar").size)

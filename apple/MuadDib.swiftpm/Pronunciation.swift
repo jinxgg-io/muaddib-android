@@ -26,6 +26,7 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
     private var vowelMode = false
     private var focusWord = false
     private var analysis: Task<Void, Never>?
+    @Published var rated = false
     @Published private(set) var report: SoundReport?
     private let store: AudioStore
     private let ids: [String]
@@ -85,6 +86,7 @@ final class Pronunciation: NSObject, ObservableObject, AVAudioPlayerDelegate, AV
         analysis?.cancel()
         analysis = nil
         report = nil
+        rated = false
         take = nil
         warning = nil
     }

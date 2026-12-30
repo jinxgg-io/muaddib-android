@@ -1,18 +1,42 @@
 package io.jinxgg.study
 
 // Only reviewed prompt IDs can enter a transcript. The surrounding situation is an exercise.
-data class TutorScene(val id: String, val title: String, val setting: String, val nodes: List<TutorNode>)
+data class TutorScene(val id: String, val title: String, val setting: String, val nodes: List<TutorNode>, val role: String? = null) {
+    fun length(): Int {
+        var count = 0
+        var item = nodes.first()
+        while (item.picks.isNotEmpty()) {
+            item = nodes[item.picks.first().next]
+            count++
+        }
+        return count
+    }
+    fun goalCount() = nodes.count { it.picks.isEmpty() }
+}
 data class TutorNode(
     val partner: String, val cue: String, val why: String,
-    val picks: List<Reply>, val corrections: Map<String,String>
+    val picks: List<Reply>, val corrections: Map<String,String>, val stage: String? = null
 )
 data class Reply(val answer: String, val next: Int)
-data class Turn(val node: Int, val answer: String, val assisted: Boolean)
+data class Turn(val node: Int, val answer: String, val assisted: Boolean, val spoken: Boolean = false)
 data class Chat(
     val scene: String, val node: Int = 0, val turns: List<Turn> = emptyList(),
-    val draft: String = "", val hint: Boolean = false, val feedback: String? = null
+    val draft: String = "", val hint: Boolean = false, val feedback: String? = null,
+    val speaking: Boolean = false, val intent: String? = null
 ) {
-    fun topic(c: Course) = c.tutor.first { it.id == scene }
+    fun topic(c: Course) = (c.tutor + c.expeditions).first { it.id == scene }
+    fun select(c: Course, id: String): Chat {
+        if (!speaking || prompt(c).picks.none { it.answer == id }) return this
+        // Revealing the model reply also counts as help if the learner switches to typing.
+        return copy(intent = id,hint = true)
+    }
+    fun summary(): String {
+        val typed = turns.filterNot { it.spoken }
+        return listOfNotNull(
+            if (typed.isNotEmpty()) "${typed.count { !it.assisted }} / ${typed.size} unaided" else null,
+            if (typed.size < turns.size) "${turns.size-typed.size} spoken · self-reviewed" else null
+        ).joinToString("  ·  ")
+    }
     fun prompt(c: Course) = topic(c).nodes[node]
     fun finished(c: Course) = prompt(c).picks.isEmpty()
 }
@@ -30,7 +54,14 @@ data class Plan(
     val score get() = answers.count { it }
 }
 
+data class Trails(
+    val games: Map<String,Chat> = emptyMap(), val outcomes: Set<String> = emptySet()
+) {
+    fun reached(id: String) = outcomes.count { it.startsWith("$id/") }
+}
+
 data class Coach(
+    val trails: Trails = Trails(),
     val active: Chat? = null, val history: List<Chat> = emptyList(),
     val weak: Set<String> = emptySet(), val memory: Map<String,Progress> = emptyMap(),
     val plan: Plan? = null, val returns: Int = 0, val retained: Int = 0,
@@ -48,8 +79,28 @@ data class Coach(
         return copy(active = Chat(scene))
     }
 
-    fun reply(c: Course, value: String): Coach {
-        val chat = active ?: return this
+    // Expeditions have independent checkpoints, so a short tutor scene can remain paused.
+    fun startTrip(c: Course, id: String): Coach {
+        if (c.expeditions.none { it.id == id } || trails.games[id]?.finished(c) == false) return this
+        return copy(trails = trails.copy(games = trails.games + (id to Chat(id))))
+    }
+    fun chat(trip: String?) = if (trip == null) active else trails.games[trip]
+    fun store(chat: Chat): Coach = when {
+        chat.scene in trails.games -> copy(trails = trails.copy(games = trails.games + (chat.scene to chat)))
+        chat.scene == active?.scene -> copy(active = chat)
+        else -> this
+    }
+
+    fun confirm(c: Course, expected: Chat, recorded: Boolean): Coach {
+        val chat = trails.games[expected.scene] ?: active ?: return this
+        if (!recorded || chat != expected || !chat.speaking || chat.intent == null) return this
+        val pick = chat.prompt(c).picks.firstOrNull { it.answer == chat.intent } ?: return this
+        return progress(c,chat,pick,spoken = true)
+    }
+
+    fun reply(c: Course, value: String, trip: String? = null): Coach {
+        val chat = chat(trip) ?: return this
+        if (chat.speaking) return this
         val node = chat.prompt(c)
         if (node.picks.isEmpty() || value.isBlank()) return this
         val pick = node.picks.firstOrNull { c.entry(it.answer).accepts(value) }
@@ -58,13 +109,20 @@ data class Coach(
             val message = node.corrections[known?.id]
                 ?: known?.let { "“${it.meaning}” is a different response. ${node.why}" }
                 ?: "I can’t verify this wording. Check word breaks or show the documented replies."
-            return copy(active = chat.copy(draft = value, feedback = message))
+            return store(chat.copy(draft = value, feedback = message))
         }
-        val assisted = chat.hint || chat.feedback != null
-        val next = Chat(chat.scene,pick.next,chat.turns + Turn(chat.node,pick.answer,assisted))
-        return copy(active = next,
-            weak = if (assisted) weak + c.entry(pick.answer).memoryKey() else weak,
-            history = if (next.finished(c)) (listOf(next) + history).take(10) else history)
+        return progress(c,chat,pick,spoken = false)
+    }
+
+    private fun progress(c: Course, chat: Chat, pick: Reply, spoken: Boolean): Coach {
+        val assisted = !spoken && (chat.hint || chat.feedback != null)
+        val turn = Turn(chat.node,pick.answer,assisted,spoken)
+        val next = Chat(chat.scene,pick.next,chat.turns + turn,speaking = spoken)
+        val updated = store(next).copy(weak = if (assisted) weak + c.entry(pick.answer).memoryKey() else weak)
+        if (!next.finished(c)) return updated
+        val results = if (next.scene in trails.games) updated.trails.copy(
+            outcomes = trails.outcomes + "${next.scene}/${next.node}") else updated.trails
+        return updated.copy(trails = results,history = (listOf(next) + history).take(10))
     }
 
     // Only a later calendar day's first attempt in this queue contributes to retention.

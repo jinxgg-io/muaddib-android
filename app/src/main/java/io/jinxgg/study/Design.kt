@@ -23,16 +23,24 @@ val Palette = darkColorScheme(primary = Sand, background = Night, onBackground =
 val Round = RoundedCornerShape(22.dp)
 
 @Composable
-fun Dunes() {
+fun Dunes(stops: Int = 0, reached: Int = 0, theme: String = "") {
     Canvas(Modifier.fillMaxWidth().height(110.dp).clip(Round)) {
         val w = size.width
         val h = size.height
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF282945), Color(0xFF805465), Color(0xFFFBAD77))))
+        val sky = when (theme) {
+            "patrol" -> Color(0xFF303578)
+            "survival" -> Color(0xFFA47856)
+            "water-share" -> Color(0xFF367780)
+            "council-fire" -> Color(0xFF963F46)
+            "worm" -> Color(0xFFA85F31)
+            else -> Color(0xFF805465)
+        }
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF282945),sky,Color(0xFFFBAD77))))
         repeat(40) {
             drawCircle(Paper.copy(alpha = .55f), if (it % 4 == 0) 1.dp.toPx() else .55.dp.toPx(),
                 Offset(w * ((it*37+9)%100)/100, h * ((it*19+3)%65)/100))
         }
-        val sun = Offset(.74f*w,.5f*h)
+        val sun = Offset(.74f*w,(if (theme == "patrol") .34f else .5f)*h)
         drawCircle(Brush.radialGradient(listOf(Sand.copy(.5f),Color.Transparent),sun,.56f*h),.56f*h,sun)
         drawCircle(Sand,.255f*h,sun)
         val stars = listOf(.09f to .41f,.19f to .25f,.26f to .32f,.28f to .13f,.34f to .18f,.33f to .34f,.39f to .4f,.22f to .45f)
@@ -50,6 +58,16 @@ fun Dunes() {
         ridge(.52f,1.17f,.36f,.69f,0xFF9D5750)
         ridge(.94f,.33f,1.25f,.65f,0xFF4A3348)
         ridge(.74f,1.19f,.89f,.83f,0xFF292639)
+        if (stops > 0) {
+            val trail = (0..stops).map { Offset(w*(.08f+.84f*it/stops),h*(if (it%2 == 0) .80f else .69f)) }
+            trail.zipWithNext().forEachIndexed { index,(a,b) ->
+                drawLine(if (index < reached) Mint else Paper.copy(.45f),a,b,2.dp.toPx())
+            }
+            trail.forEachIndexed { index,p ->
+                drawCircle(Night,if (index == reached) 9.dp.toPx() else 6.dp.toPx(),p)
+                drawCircle(if (index <= reached) Mint else Mist,if (index == reached) 6.dp.toPx() else 3.dp.toPx(),p)
+            }
+        }
     }
 }
 

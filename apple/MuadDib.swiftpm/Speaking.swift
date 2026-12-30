@@ -14,6 +14,7 @@ struct Speaking: View {
     @State private var hide = false
     @State private var show = false
     @State private var confirm = false
+    @State private var clearVotes = false
 
     init(course: Course, voice: Pronunciation, index: Binding<Int>, initialWord: String?, study: Binding<Study>) {
         self.course = course
@@ -49,6 +50,19 @@ struct Speaking: View {
                 practiceCard(target,clip,sample)
             }
             if mode != "Vowels" { navigation }
+        }
+        if let votes = study.cueVotes, !votes.counts.isEmpty {
+            VStack(alignment: .leading,spacing: 10) {
+                Text("Your cue feedback · this device").foregroundColor(sand)
+                ForEach(CueVotes.kinds,id: \.self) { kind in
+                    Text(kind)
+                    Text(votes.summary(kind)).foregroundColor(.secondary)
+                }
+                Button("Clear cue feedback") { clearVotes = true }
+            }.card().alert("Clear your cue feedback?",isPresented: $clearVotes) {
+                Button("Clear",role: .destructive) { study.cueVotes = nil }
+                Button("Cancel",role: .cancel) {}
+            } message: { Text("Your learning progress stays saved.") }
         }
         offline
             .onChange(of: mode) { _ in voice.leave(); show = false; search = "" }
@@ -152,7 +166,8 @@ struct Speaking: View {
                 Text("Consonant timing · experimental").foregroundColor(sand)
                 Text("Listen for the dip around the doubled letters. This measures a quiet interval only.")
             }
-            controls(clip,sample,focus,timing)
+            PracticeRecorder(voice: voice,study: $study,id: clip,sample: sample,
+                             sound: mode == "Vowels" ? sound : nil,focus: focus,timing: timing)
             if let warning = voice.warning { Text(warning).foregroundColor(sand) }
             if voice.failed == myVoice { Text("Couldn’t play your take. Please record again.").foregroundColor(sand) }
             Text("One private take, up to 12 seconds. Leaving this exercise or the app clears it.")
@@ -177,52 +192,6 @@ struct Speaking: View {
                 search = ""
             }
         }.frame(minHeight: 44)
-    }
-
-    @ViewBuilder private func controls(_ id: String, _ sample: Practice, _ focus: VowelFocus?, _ timing: TimingFocus?) -> some View {
-        if voice.recording {
-            Text("Recording   \(voice.seconds) / 12 s").foregroundColor(sand)
-            ProgressView(value: Double(voice.seconds), total: 12)
-            Action("Stop recording") { voice.finish() }
-        } else {
-            Action(voice.take == nil ? "Record" : "Record again") { voice.record(vowel: mode == "Vowels", focus: focus != nil) }
-            if voice.take != nil {
-                if let result = voice.report {
-                    if result.durationMs > 0 {
-                        if mode != "Vowels" { signal("Example",sample.durationMs,sample.levels,sand) }
-                        signal("Your take",result.durationMs,result.levels,.mint)
-                    }
-                    let vowelCue = focus.flatMap { result.vowelAdvice($0) }
-                    Text(vowelCue ?? result.advice(sample.durationMs,sound: mode == "Vowels" ? sound : nil)).foregroundColor(sand)
-                    if mode != "Vowels" && result.warning == nil {
-                        if let timing, let cue = result.gapAdvice(timing) { Text(cue) }
-                        if focus == nil, timing == nil, let rhythm = result.rhythm(sample) { Text(rhythm) }
-                        Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.")
-                            .foregroundColor(.secondary).font(.footnote)
-                    }
-                } else { Text("Checking your take…").foregroundColor(.secondary) }
-                Button { voice.play(id, speed: 1, compareBoth: true, sample: sample) } label: {
-                    Text("Compare both").frame(maxWidth: .infinity, minHeight: 38)
-                }.buttonStyle(.bordered)
-                HStack {
-                    Button(voice.active == myVoice ? "Stop playback" : "Play mine") {
-                        if voice.active == myVoice { voice.stop() } else { voice.play(myVoice, speed: 1) }
-                    }
-                    Spacer()
-                    Button("Delete take") { voice.leave() }
-                }.frame(minHeight: 44)
-            }
-        }
-    }
-
-    @ViewBuilder private func signal(_ label: String, _ ms: Int, _ levels: [Int], _ color: Color) -> some View {
-        Text("\(label) · \(ms) ms").foregroundColor(color)
-        HStack(spacing: 4) {
-            ForEach(levels.indices,id: \.self) { i in
-                Capsule().fill(color).frame(maxWidth: .infinity)
-                    .frame(height: 38 * CGFloat(max(6,levels[i])) / 100)
-            }
-        }.frame(height: 38).accessibilityHidden(true)
     }
 
     private var offline: some View {
@@ -319,4 +288,75 @@ private struct EarTraining: View {
             round = ListeningRound(course,saved: voice.saved)
         }
     }
+}
+
+struct PracticeRecorder: View {
+    @ObservedObject var voice: Pronunciation
+    @Binding var study: Study
+    let id: String
+    let sample: Practice
+    let sound: String?
+    let focus: VowelFocus?
+    let timing: TimingFocus?
+    var body: some View {
+        if voice.recording {
+            Text("Recording   \(voice.seconds) / 12 s").foregroundColor(sand)
+            ProgressView(value: Double(voice.seconds), total: 12)
+            Action("Stop recording") { voice.finish() }
+        } else {
+            Action(voice.take == nil ? "Record" : "Record again") { voice.record(vowel: sound != nil, focus: focus != nil) }
+            if voice.take != nil {
+                if let result = voice.report {
+                    if result.durationMs > 0 {
+                        if sound == nil { signal("Example",sample.durationMs,sample.levels,sand) }
+                        signal("Your take",result.durationMs,result.levels,.mint)
+                    }
+                    let vowelCue = focus.flatMap { result.vowelAdvice($0) }
+                    Text(vowelCue ?? result.advice(sample.durationMs,sound: sound)).foregroundColor(sand)
+                    if sound == nil && result.warning == nil {
+                        if let timing, let cue = result.gapAdvice(timing) { Text(cue) }
+                        if focus == nil, timing == nil, let rhythm = result.rhythm(sample) { Text(rhythm) }
+                        Text("Experimental · These cues can vary by voice and microphone. They never affect mastery.")
+                            .foregroundColor(.secondary).font(.footnote)
+                    }
+                } else { Text("Checking your take…").foregroundColor(.secondary) }
+                Button { voice.play(id, speed: 1, compareBoth: true, sample: sample) } label: {
+                    Text("Compare both").frame(maxWidth: .infinity, minHeight: 38)
+                }.buttonStyle(.bordered)
+                HStack {
+                    Button(voice.active == myVoice ? "Stop playback" : "Play mine") {
+                        if voice.active == myVoice { voice.stop() } else { voice.play(myVoice, speed: 1) }
+                    }
+                    Spacer()
+                    Button("Delete take") { voice.leave() }
+                }.frame(minHeight: 44)
+                if let result = voice.report, result.warning == nil, !voice.rated {
+                    Menu("Rate this cue") {
+                        ForEach(CueVotes.options,id: \.self) { label in
+                            Button(label) {
+                                guard voice.take != nil, !voice.rated else { return }
+                                let kind = (sound != nil || focus != nil) ? "Vowel" : timing != nil ? "Interval" : "Pacing"
+                                var votes = study.cueVotes ?? CueVotes()
+                                votes.vote(kind,label)
+                                study.cueVotes = votes
+                                voice.rated = true
+                            }
+                        }
+                    }.frame(minHeight: 44)
+                    Text("Optional · Only counts stay on this device.").font(.footnote)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func signal(_ label: String, _ ms: Int, _ levels: [Int], _ color: Color) -> some View {
+        Text("\(label) · \(ms) ms").foregroundColor(color)
+        HStack(spacing: 4) {
+            ForEach(levels.indices,id: \.self) { i in
+                Capsule().fill(color).frame(maxWidth: .infinity)
+                    .frame(height: 38 * CGFloat(max(6,levels[i])) / 100)
+            }
+        }.frame(height: 38).accessibilityHidden(true)
+    }
+
 }
