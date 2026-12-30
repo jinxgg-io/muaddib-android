@@ -68,8 +68,10 @@ struct Tests {
         precondition(terms.lookup("Secher Nbiw", "Literary").isEmpty)
         precondition(terms.lookup("Scattering", "Books", book: c.books[2]).isEmpty)
         precondition(terms.lookup("water", "Film").first?.text == "ekkeri")
-        let mouse = terms.lookup("MUAD-DIB", "Fremen").first!
-        precondition(mouse.text == "Muad’Dib" && mouse.clip == nil)
+        let matches = terms.lookup("MUAD-DIB", "Fremen")
+        precondition(matches.map(\.text) == ["Muad’Dib", "Quizara Tafwid"])
+        let mouse = matches.first!
+        precondition(mouse.clip == nil)
         state.saved = ["CCE_1",mouse.id]
         let restored = try JSONDecoder().decode(Study.self, from: JSONEncoder().encode(state))
         precondition(terms.lookup("", "Fremen", saved: restored.saved).map(\.id) == [mouse.id])

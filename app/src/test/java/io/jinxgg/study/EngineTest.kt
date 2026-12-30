@@ -26,8 +26,9 @@ class EngineTest {
         assertEquals(9,all.lookup("","Literary").size)
         assertEquals(94,all.lookup("","Fremen").size)
         assertEquals("ekkeri",all.lookup("water","Film").first().text)
-        val mouse = all.lookup("MUAD-DIB","Fremen").single()
-        assertEquals("Muad’Dib",mouse.text)
+        val matches = all.lookup("MUAD-DIB","Fremen")
+        assertEquals(listOf("Muad’Dib","Quizara Tafwid"),matches.map { it.text })
+        val mouse = matches.first()
         assertNull(mouse.clip)
         assertTrue(all.lookup("","Literary").none { it.isLesson || it.clip != null })
         course.audio.keys.forEach { audioUrl(it) }
