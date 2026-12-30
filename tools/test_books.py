@@ -22,7 +22,12 @@ class Books(unittest.TestCase):
 
     def test_book_list(self):
         self.assertEqual(len(self.data["titles"]), 6)
-        self.assertEqual(len(set(self.data["terms"])), 93)
+        self.assertEqual(len(set(self.data["terms"])), 193)
+
+    def test_shortened_headwords(self):
+        found = self.scan("sample.txt", "Trada cik example. Trada cikx. L’ii ani sample.")
+        self.assertEqual(found["terms"]["Trada cik…"]["count"], 1)
+        self.assertIn("L’ii ani…", found["terms"])
 
     def test_matching(self):
         result = self.scan("sample.txt", "Melange, MELANGE! Muad'dib and Shai‑Hulud.\n"

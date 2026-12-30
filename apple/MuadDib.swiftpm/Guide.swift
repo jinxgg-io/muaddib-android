@@ -411,7 +411,7 @@ struct Guide: View {
                 Text("Community interpretation").font(.headline).foregroundColor(sand)
                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. These interpretations are ungraded.")
                 Link("Compare interpretations ↗",destination: URL(string:"https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/")!)
-                Text("Independent fan project · Film Chakobsa · 0.4.1").font(.caption)
+                Text("Independent fan project · Film Chakobsa · 0.4.2").font(.caption)
                 Action("Close") { explore = false }
             }.padding(24)
         }
@@ -448,6 +448,28 @@ private struct BookPicker: View {
     }
 }
 
+private struct BookNotes: View {
+    let book: Book
+    var body: some View {
+        Text("\(book.mentions) mentions of Chakobsa · \(book.scenes.count) cards")
+            .font(.subheadline).foregroundColor(sand)
+        Text(book.focus).foregroundColor(.secondary)
+        DisclosureGroup("Source notes") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("EPUB · ISBN \(book.isbn)").foregroundColor(sand)
+                Text("Pages refer to this edition. A text match locates a spelling. The publisher preview may omit the page.")
+                    .foregroundColor(.secondary)
+                if book.passages.isEmpty {
+                    Text("No explicit mention of the language by name. Unlabelled speech is still possible.")
+                }
+                ForEach(book.passages.indices, id: \.self) { i in
+                    Text("p. \(book.passages[i].page) · \(book.passages[i].note)")
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 private struct Vocabulary: View {
     let terms: [Term]
     let books: [Book]
@@ -477,9 +499,14 @@ private struct Vocabulary: View {
             CollectionPicker(selected: $collection)
             if collection == "Books" {
                 BookPicker(books: books, volume: $volume)
-                Text("Selected passages · partial coverage").font(.subheadline).foregroundColor(sand)
-                Text(book?.focus ?? "Explore Frank Herbert’s six novels. Literary cards identify Chakobsa in context. Fremen terms and other novel vocabulary have separate labels.")
-                    .foregroundColor(.secondary)
+                if let book {
+                    BookNotes(book: book).id(book.number)
+                } else {
+                    Text("Six novels · \(books.reduce(0) { $0 + $1.mentions }) mentions of Chakobsa")
+                        .font(.subheadline).foregroundColor(sand)
+                    Text("Pick a novel for page notes. Literary cards cover Chakobsa in context. Fremen terms and other vocabulary have separate labels.")
+                        .foregroundColor(.secondary)
+                }
             }
             HStack {
                 Text("\(hits.count) of \(terms.count) entries").foregroundColor(.secondary)
@@ -488,7 +515,7 @@ private struct Vocabulary: View {
             }
             if hits.isEmpty { Text("No matches. Try a different collection or search.") }
             ForEach(Array(hits.prefix(limit))) { e in
-                row(e)
+                row(e, selected: book)
             }
             if limit < hits.count {
                 Action("Show more · \(hits.count - limit) remaining") { limit += 15 }
@@ -500,7 +527,7 @@ private struct Vocabulary: View {
         .onChange(of: onlySaved) { _ in reset() }
     }
 
-    private func row(_ e: Term) -> some View {
+    private func row(_ e: Term, selected: Book?) -> some View {
         let open = expanded == e.id
         return VStack(alignment: .leading, spacing: 10) {
             Button { expanded = open ? nil : e.id } label: {
@@ -519,14 +546,16 @@ private struct Vocabulary: View {
                 if let stress = e.stress { Text(stress).foregroundColor(sand) }
                 Text(e.note)
                 if let clip = e.clip { Listen(voice: voice, id: clip) }
-                if !e.isBook || e.url == "https://dunenovels.com/dune/" {
+                if !e.isBook {
                     Text(e.location).font(.footnote).foregroundColor(.secondary)
                     if let url = URL(string: e.url) {
-                        Link(e.isBook ? "Book details ↗" : "Open source PDF ↗", destination: url)
+                        Link("Open source PDF ↗", destination: url)
                     }
-                }
-                if e.isBook {
-                    ForEach(books, id: \.number) { book in
+                } else {
+                    if let selected, selected.url != e.url {
+                        Text("Source · " + e.location).font(.footnote).foregroundColor(.secondary)
+                    }
+                    ForEach(selected.map { [$0] } ?? books, id: \.number) { book in
                         if let scene = book.scenes[e.id], let url = URL(string: book.url) {
                             Text(book.title + " · " + scene).font(.footnote).foregroundColor(.secondary)
                             Link("Publisher sample · \(book.number) ↗", destination: url)

@@ -16,14 +16,20 @@ def checkCourse = { course ->
     def references = course.reference.collectEntries { [(it.id):it] }
     course.books.each { book ->
         assert book.focus && book.title && book.scenes
+        assert book.isbn ==~ /97[89][0-9]{10}/
+        assert book.passages instanceof List
+        assert book.passages.every { it.page > 0 && it.mentions > 0 && it.note }
+        assert book.passages*.page == book.passages*.page.toSorted()
         assert book.url ==~ /https:\/\/www\.penguinrandomhouse\.com\/books\/[0-9]+\/[a-z0-9-]+\/#excerpt/
         book.scenes.each { id, scene ->
-            assert scene && references[id]?.category in ['Literary','Fremen','Novel']
+            assert scene && scene.contains("p.") && references[id]?.category in ['Literary','Fremen','Novel']
         }
     }
     course.reference.each { row ->
         assert row.category in ['Film','Grammar','Literary','Fremen','Novel']
-        assert row.id.startsWith("ref_${row.category.toLowerCase(Locale.ROOT)}_") ||
+        // Preserve the saved ID after verifying the language attribution in the knife scene.
+        assert (row.id == 'ref_fremen_shadout' && row.category == 'Literary') ||
+            row.id.startsWith("ref_${row.category.toLowerCase(Locale.ROOT)}_") ||
             (row.category == 'Film' && (row.id.startsWith('ref_dialogue_') || row.id.startsWith('ref_written_')))
         assert row.text && row.meaning && row.location && row.note
         if (row.category == 'Film') {
@@ -41,11 +47,7 @@ def checkCourse = { course ->
             }
         } else {
             assert !row.clip && !row.stress
-            if (row.url == 'https://dunenovels.com/dune/') {
-                assert row.category in ['Literary','Fremen']
-            } else {
-                assert course.books.any { it.url == row.url && it.scenes[row.id] && row.location.endsWith(it.scenes[row.id]) }
-            }
+            assert course.books.any { it.url == row.url && it.scenes[row.id] && row.location.endsWith(it.scenes[row.id]) }
         }
     }
     assert course.audio.values().every { it ==~ /[0-9a-f]{64}/ }

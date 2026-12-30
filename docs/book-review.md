@@ -1,31 +1,86 @@
 # Original novels · M5.2
 
-In **Dictionary → Books**, choose a title and open a card. The scene description helps locate the passage in different editions. Follow the publisher link and select **Read Sample**. Bookmarks carry across volumes. **Review → Books** offers the same title filter for ungraded flashcards.
+In **Dictionary → Books**, choose a title and open the source notes. Each note points to a passage that names Chakobsa. Expand a card for a scene or example pages. The publisher link opens a preview, which may use another edition or end before the cited page. **Review → Books** offers the same title filter for ungraded flashcards. Bookmarks carry across volumes.
 
-## Evidence and limits
+## Full-text review · 30 December 2026
 
-On 30 December 2026 the review covered Penguin Random House’s public **samples** for all six novels. No complete Kindle edition was scanned. These counts describe the current selection. They cannot establish how many Chakobsa words a whole book contains.
+All 358 reading-order documents in six English EPUB editions were checked for readable text. The counts below cover the works themselves, including the first book’s appendices, glossary and map notes, in-world documents and epilogues. They exclude front matter, publisher material and later commentary. An additional occurrence in the afterword to *Dune* is outside the count.
 
-| Book and sample | Term and scene pairs | Cards available | Starting point |
-| --- | ---: | ---: | --- |
-| [1 · Dune](https://www.penguinrandomhouse.com/books/352036/dune-movie-tie-in-by-frank-herbert/#excerpt) | 12 | 63 | The Reverend Mother’s test of Paul |
-| [2 · Dune Messiah](https://www.penguinrandomhouse.com/books/342568/dune-messiah-deluxe-hardcover-edition-by-frank-herbert/#excerpt) | 12 | 12 | Bronso’s interview and the account of Paul’s training |
-| [3 · Children of Dune](https://www.penguinrandomhouse.com/books/301807/children-of-dune-deluxe-hardcover-edition-by-frank-herbert/#excerpt) | 28 | 28 | The twins greet their aunt in Sietch Tabr |
-| [4 · God Emperor of Dune](https://www.penguinrandomhouse.com/books/301811/god-emperor-of-dune-by-frank-herbert/#excerpt) | 12 | 12 | Benotto’s announcement and the forest chase |
-| [5 · Heretics of Dune](https://www.penguinrandomhouse.com/books/303821/heretics-of-dune-by-frank-herbert/#excerpt) | 15 | 15 | Lucilla notices the names Schwangyu avoids |
-| [6 · Chapterhouse: Dune](https://www.penguinrandomhouse.com/books/304602/chapterhouse-dune-by-frank-herbert/#excerpt) | 13 | 13 | Odrade’s celebration and the buildings at Central |
+| Volume and publisher preview | EPUB ISBN | Words¹ | Mentions of Chakobsa | Passages² | Cards |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [1 · Dune](https://www.penguinrandomhouse.com/books/352036/dune-movie-tie-in-by-frank-herbert/#excerpt) | 9781101658055 | 199,350 | 12 | 11 | 152 |
+| [2 · Dune Messiah](https://www.penguinrandomhouse.com/books/342568/dune-messiah-deluxe-hardcover-edition-by-frank-herbert/#excerpt) | 9781101157879 | 74,784 | 2 | 2 | 45 |
+| [3 · Children of Dune](https://www.penguinrandomhouse.com/books/301807/children-of-dune-deluxe-hardcover-edition-by-frank-herbert/#excerpt) | 9781440630514 | 148,077 | 6 | 6 | 73 |
+| [4 · God Emperor of Dune](https://www.penguinrandomhouse.com/books/301811/god-emperor-of-dune-by-frank-herbert/#excerpt) | 9781440631979 | 138,585 | 0 | 0 | 45 |
+| [5 · Heretics of Dune](https://www.penguinrandomhouse.com/books/303821/heretics-of-dune-by-frank-herbert/#excerpt) | 9781440619649 | 164,236 | 5 | 4 | 48 |
+| [6 · Chapterhouse: Dune](https://www.penguinrandomhouse.com/books/304602/chapterhouse-dune-by-frank-herbert/#excerpt) | 9781440619236 | 143,170 | 0 | 0 | 37 |
 
-The 92 references cover 52 different cards. Two of the 53 earlier first-novel cards appear in the first sample. Additional cards recur across books. Across the six titles there are 93 distinct cards. Each sample reference records one scene per term and volume. Reading the surrounding context eliminated three false matches. Two bibliographies mention a different title containing “Maker”, and a landscape description uses “scattering” for vegetation.
+¹ The 868,202 words are approximate. The count splits normalised text on whitespace. A full-text search does not cover writing within images or guarantee that all unlabelled expressions have been identified.
 
-**Literary Chakobsa** includes the name Ghanima. The narrator identifies the language of her exchange with Alia and explains the play on her name. The dialogue appears in English. The name alone gives us no reliable spoken sentence or film pronunciation.
+² A passage is a text block containing the language name. There are 25 occurrences in 23 blocks. Two blocks each mention it twice. The review also checked related expressions such as hunting language, Fremen tongue and battle language, as well as definitions and nearby dialogue. A reference to a military code alone is insufficient to identify Chakobsa.
 
-**Fremen terminology** includes Ulot. The narrator attributes the meaning of this name to the Fremen tongue without specifying Chakobsa. The earlier glossary entries remain available in the first novel.
+## How to read the cards
 
-**Novel vocabulary** contains 38 other reading aids, including imperial ranks and Bene Gesserit terms. These cards explain a use in a scene. They make no claim about the original language of a word. All book cards remain silent and outside the scored speaking course.
+The 193 distinct cards have 400 links to books. A link associates one card with one volume. A card can recur in several volumes without adding another dictionary entry.
+
+- **Literary Chakobsa** has nine entries. A word, a name and a fragment count as separate kinds of evidence. On p. 87 of *Dune*, Jessica identifies Shadout by language. The meaning comes from the glossary on p. 857. The name Ghanima also occurs earlier than the exchange in *Children of Dune* that establishes the link to Chakobsa.
+- **Fremen terminology** has 94 entries, including desert equipment and customs. In *Dune Messiah* p. 217, Balak is a warning in Fremen. In *God Emperor* pp. 348 and 531 the narrator explains Iylyo and kanawa. Such attributions alone do not prove that a term is Chakobsa.
+- **Novel vocabulary** has 90 reading aids. For example, *Children of Dune* explains Secher Nbiw on pp. 315 and 579. The twins use an ancient language of their own and the passage leaves its name open. On p. 507 the language label follows Koolish zein. The app avoids assigning it to the preceding words.
+
+Page numbers use the embedded markers for the ISBN shown. Named scenes show a selected page. Other links show up to three example pages. Text matches count spelling hits within the work, including repeated uses on one page. They can include other senses, inflected expressions containing a shorter term and names. The search ignores case, normalises apostrophes, dash variants and whitespace, and matches at word boundaries. An ellipsis on a headword flags the beginning of a longer line. Some clear false matches were excluded, including ordinary uses of scattering and the compound Drift-Maker. The optional local scanner reports raw hits across the supplied file, including its front and back matter.
+
+The book cards supply no film audio, inferred pronunciation or scored exercises. The existing Shadout bookmark follows the corrected category. Miseces prejia keeps its earlier bookmark after a spelling correction to match the reviewed edition on p. 86.
+
+## Where the text names Chakobsa
+
+These summaries reveal story details. The first number is the embedded page. Repeated mentions in a block are marked ×2.
+
+### 1 · Dune
+
+- **86** Jessica lists the hunting languages she knows.
+- **86** Jessica addresses Mapes. Three fragments survive without a line-by-line translation.
+- **87 ×2** Jessica identifies Shadout and thinks of a knife epithet given in English.
+- **449** Jessica interprets a lookout’s call from the preceding page. Only the gist is supplied.
+- **462** Jessica recognises Stilgar’s request before he receives two pieces of cloth.
+- **464** Jessica traces sietch to a gathering place in danger.
+- **513** Jessica hears elements of both Chakobsa and Bhotani Jib in a ritual. Individual lines remain unassigned.
+- **551** An epigraph connects Paul’s education with desert skills.
+- **561** Remembering Liet is described as a custom.
+- **835** The Bhotani Jib entry points to the language entry.
+- **836** The glossary explains the language’s history, secrecy and links to Bhotani.
+
+### 2 · Dune Messiah
+
+- **45** Paul reflects on the older sense of sietch as a refuge.
+- **95** Stilgar warns Paul about a gift. The exchange is rendered in English.
+
+### 3 · Children of Dune
+
+- **14** Ghanima plays on the meaning of her name when greeting Alia.
+- **228** The choice of word in Idaho’s written warning signals a plot. Only English is shown.
+- **240** Jessica signals finality to Alia through her choice of words.
+- **246** The narrator describes stops and clicks as Alia switches languages. The dialogue is in English.
+- **248** Ghanima embroiders a shared motto. Its meaning appears in English.
+- **507** The language label follows Koolish zein and introduces the next statement in English.
+
+### 4 · God Emperor of Dune
+
+No explicit mention by name. Look for Iylyo and kanawa. Herbert links them to Fremen speech without naming the variety Chakobsa.
+
+### 5 · Heretics of Dune
+
+- **421** Odrade recognises a short inscription. We see its English meaning.
+- **423** A longer message appears above the spice. Its text is rendered in English.
+- **424** The narration explicitly assigns a title in the message to the language of the Islamiyat.
+- **459 ×2** A voice identifies allies and then urges haste. Both references occur during the escape.
+
+### 6 · Chapterhouse: Dune
+
+No explicit mention by name. The novel mentions a battle language and the private speech of the Tleilaxu. Neither passage names Chakobsa.
 
 ## Kindle connected to Windows 11
 
-For a Kindle attached over USB, download [Review-Kindle.cmd](https://github.com/jinxgg-io/muaddib-android/blob/main/tools/windows/Review-Kindle.cmd) with GitHub’s **Download raw file** button. This standalone launcher was added after the v0.4.1 ZIP. It uses Windows PowerShell 5.1, with no Python installation or execution policy changes.
+For a Kindle attached over USB, download [Review-Kindle.cmd](https://github.com/jinxgg-io/muaddib-android/blob/main/tools/windows/Review-Kindle.cmd) with GitHub’s **Download raw file** button. The v0.4.2 Book Review ZIP also contains this launcher. It uses Windows PowerShell 5.1, with no Python installation or execution policy changes.
 
 1. Unlock the reader, connect a USB data cable and select file transfer if asked. Confirm that you can see the Kindle in **File Explorer → This PC**.
 2. Save the launcher in a writable folder on your PC. Double-click it to look for **documents → My Clippings.txt**. It checks mounted drives and Kindle portable devices, including devices with an intermediate storage folder. You can also drag a local copy of My Clippings.txt onto the launcher.
@@ -36,7 +91,7 @@ The launcher reads only the clippings file. Portable-device transfer temporarily
 
 ## Check a readable file on Windows
 
-1. Download the Book Review ZIP from [the release](https://github.com/jinxgg-io/muaddib-android/releases/tag/v0.4.1) and extract it to a writable folder. Keep private reading files outside the public checkout.
+1. Download the Book Review ZIP from [the release](https://github.com/jinxgg-io/muaddib-android/releases/tag/v0.4.2) and extract it to a writable folder. Keep private reading files outside the public checkout.
 2. With Python 3.10 or later installed, double-click **Review-Books.cmd**. The Windows file picker uses the standard Python Tk component. No extra packages or account access are needed.
 3. Choose a readable TXT file, an exported HTML notebook, My Clippings.txt or an unencrypted text EPUB. Enter the book number from the table. Use one book per run. For individual files you select the title yourself. Check that the input really belongs to that title.
 4. Open the numbered JSON report in the extracted folder. The tool refuses to overwrite a report. Move the old one before repeating the same volume.

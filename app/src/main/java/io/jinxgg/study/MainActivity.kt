@@ -156,7 +156,7 @@ fun Guide(course: Course, study: Study, update: (Study) -> Unit) {
                                 Text("Some listeners hear an invocation of a holy figure. Others divide the sounds into different words. This reading is uncertain and never affects your score.")
                                 TextButton({ link("https://www.reddit.com/r/Chakobsa/comments/1yl2jti/official_chant_promotional_material/") }) { Text("Compare interpretations ↗") }
                             }
-                            Text("Independent fan project · Film Chakobsa · 0.4.1",color = Mist)
+                            Text("Independent fan project · Film Chakobsa · 0.4.2",color = Mist)
                         }
                         page == 1 -> {
                             Dunes()
@@ -387,8 +387,25 @@ fun Dictionary(
     Filters(collections,collection) { collection = it }
     if (collection == "Books") {
         BookPicker(course.books,book) { volume = it }
-        Label("Selected passages · partial coverage")
-        Text(book?.focus ?: "Explore Frank Herbert’s six novels. Literary cards identify Chakobsa in context. Fremen terms and other novel vocabulary have separate labels.", color = Mist)
+        if (book == null) {
+            Label("Six novels · ${course.books.sumOf { it.mentions }} mentions of Chakobsa")
+            Text("Pick a novel for page notes. Literary cards cover Chakobsa in context. Fremen terms and other vocabulary have separate labels.", color = Mist)
+        } else {
+            var showNotes by rememberSaveable(volume) { mutableStateOf(false) }
+            Label("${book.mentions} mentions of Chakobsa · ${book.scenes.size} cards")
+            Text(book.focus,color = Mist)
+            TextButton({ showNotes = !showNotes }) {
+                Text(if (showNotes) "Hide source notes" else "Show source notes")
+            }
+            if (showNotes) {
+                Text("EPUB · ISBN ${book.isbn}",color = Sand)
+                Text("Pages refer to this edition. A text match locates a spelling. The publisher preview may omit the page.",color = Mist)
+                if (book.passages.isEmpty()) Text("No explicit mention of the language by name. Unlabelled speech is still possible.")
+                book.passages.forEach { passage ->
+                    Text("p. ${passage.page} · ${passage.note}")
+                }
+            }
+        }
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.SpaceBetween,verticalAlignment = Alignment.CenterVertically) {
         Text("${results.size} of ${terms.size} entries",color = Mist)
@@ -417,11 +434,13 @@ fun Dictionary(
                         e.stress?.let { Text(it,color = Sand) }
                         Text(e.note)
                         e.clip?.let { Listen(it) }
-                        if (!e.isBook || e.url == "https://dunenovels.com/dune/") {
+                        if (!e.isBook) {
                             Text(e.location,color = Mist,fontSize = 13.sp)
-                            TextButton({ link(e.url) }) { Text(if (e.isBook) "Book details ↗" else "Open source PDF ↗") }
+                            TextButton({ link(e.url) }) { Text("Open source PDF ↗") }
+                        } else if (book != null && book.url != e.url) {
+                            Text("Source · ${e.location}",color = Mist,fontSize = 13.sp)
                         }
-                        if (e.isBook) course.books.forEach { source ->
+                        if (e.isBook) (book?.let { listOf(it) } ?: course.books).forEach { source ->
                             source.scenes[e.id]?.let { scene ->
                                 Text("${source.title} · $scene",color = Mist,fontSize = 14.sp)
                                 TextButton({ link(source.url) }) { Text("Publisher sample · ${source.number} ↗") }

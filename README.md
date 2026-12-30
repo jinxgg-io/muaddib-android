@@ -2,7 +2,7 @@
 
 [Download a test build](https://github.com/jinxgg-io/muaddib-android/releases) · [Windows setup and release guide](docs/previews.md) · [M2.1 issues](https://github.com/jinxgg-io/muaddib-android/milestone/1)
 
-An independent fan project for studying film Chakobsa. Android and iPad share 50 lessons, 116 speaking prompts and 952 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
+An independent fan project for studying film Chakobsa. Android and iPad share 50 lessons, 116 speaking prompts and 1,052 dictionary entries. The written course, review schedule and speaking recorder work offline. Download the reference voices once for offline listening.
 
 ## Speak and compare
 
@@ -26,8 +26,8 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 - Lessons 11–20 cover directions, encounters, questions, reports, disagreement, disputes, names, rituals, beliefs and the future of Dune.
 - **Learn → Dialogue** opens lessons 21–38. Try **Ask for help** to practise a request aloud. Tap the words in order, use **Undo** to change the last word, then **Check order**. The app saves the sentence in progress.
 - **Learn → Grammar** opens written lessons 39–50. Tap **Compare forms** before starting. Try **Water changes form** and **At, toward and from** to see how a noun changes with its role. These lessons join the normal review schedule.
-- **Dictionary → Books** lets you select any of the six original novels. Try **Children of Dune → Ghanima**, then **God Emperor of Dune → Ulot**. Expand a card to find the scene. The same book picker is available in **Review** for ungraded flashcards.
-- **Dictionary** includes 663 film entries, 196 grammar forms and 93 book cards. The book cards cover 5 literary Chakobsa examples, 50 Fremen terms and 38 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
+- **Dictionary → Books** lets you select any of the six original novels. Open the source notes for **Children of Dune** and look up **Ghanima**, then try **God Emperor of Dune → Kanawa**. Expand a card for its page reference. The same book picker is available in **Review** for ungraded flashcards.
+- **Dictionary** includes 663 film entries, 196 grammar forms and 193 book cards. The book cards cover 9 literary Chakobsa examples, 94 Fremen and desert terms and 90 other novel terms. **Lessons** and **Dialogue** are overlapping subsets of **Film**. The same spelling can occur in multiple collections. The total includes phrases, names and inflected forms.
 - Try **Grammar → measure** for the verb tables, or **Dialogue → coffee** to hear a production example. Each card links to its source. Use the same filters for flashcards.
 - Try **water**, then tap **ekkeri**. The card gives the stress, its position in a recorded line and a link to the production PDF. Save it with **Bookmark** and practise with **Review → Bookmarks**. On Android select **Use bookmarks**. Search ignores punctuation and spacing. Typed exercises still check spelling.
 - **Explore** links the affirmative from lesson 3 to a longer production example. **Review** offers scheduled practice, flashcards and a bookmarks filter.
@@ -36,7 +36,7 @@ Listening uses a verified local clip first. If that clip is missing or damaged, 
 
 With a reader connected to Windows 11, use [Review-Kindle.cmd](tools/windows/Review-Kindle.cmd) to find your English highlights across all six titles. [USB instructions](docs/book-review.md#kindle-connected-to-windows-11) explain what stays private.
 
-The [book guide](docs/book-review.md) lists the publisher samples examined for all six novels. Only selected passages have been checked. Book vocabulary stays separate from scored film dialogue. The optional Book Review ZIP includes a local tool to find language clues in a readable copy or highlight export. It works offline and leaves the public repository unchanged.
+The [book guide](docs/book-review.md) lists the editions, page references and 25 mentions of Chakobsa found in full-text searches across all six novels. A name search can miss unlabelled speech. Book vocabulary stays separate from scored film dialogue. The optional Book Review ZIP includes a local tool to find language clues in a readable copy or highlight export. It works offline and leaves the public repository unchanged.
 
 ## Android 8 and later
 

@@ -134,7 +134,8 @@ def units(path, title):
 
 
 def matcher(labels):
-    names = {normal(label): label for label in labels}
+    # An ellipsis marks a shortened headword in the app. It is not part of the text.
+    names = {normal(label.removesuffix("…")): label for label in labels}
     # Independent lookaheads allow a term inside a longer term to match too.
     return [(label, re.compile(r"(?<!\w)" + re.escape(key) + r"(?!\w)"))
             for key, label in names.items()]

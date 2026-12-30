@@ -27,7 +27,7 @@ The dialogue example uses a production reference recording. A final movie perfor
 
 ## M5.2 · Original novels
 
-The [book review guide](book-review.md) records the six publisher samples, the limits of coverage and the offline review process. Every sample citation identifies a scene by book and a stable term ID in the shared course. The original 53 book cards keep their IDs and edition references. Forty additional cards bring Books to 93. A word appearing in several novels shares a single bookmark.
+The [book review guide](book-review.md) records six complete EPUB text searches, 25 explicit mentions across 23 passages and the limits of the method. Select a volume to see its ISBN and page notes. The 193 reading cards retain all 93 earlier bookmark IDs. A text match identifies a spelling in a volume. The primary source on each card supplies the teaching context.
 
 ## M5 dialogue and grammar
 
@@ -37,11 +37,11 @@ The [shared course](../apple/MuadDib.swiftpm/Resources/course.json) keeps the fi
 | --- | ---: | --- |
 | Film | 663 | 116 speaking prompts, 342 word forms, 186 additional recordings and 19 written examples |
 | Grammar | 196 | 7 independent pronouns, 94 distinct noun spellings and 95 verb spellings |
-| Literary | 5 | Four first-novel examples and a name used in an explicitly identified Chakobsa exchange |
-| Fremen | 50 | First-novel glossary terms and the name Ulot |
-| Novel | 38 | Other terms explained in context without a Chakobsa attribution |
+| Literary | 9 | Terms, names and fragments linked to explicit language attributions |
+| Fremen | 94 | Fremen expressions, names, customs and desert terminology |
+| Novel | 90 | Other terms explained in context without a Chakobsa attribution |
 
-The 952 entries have 929 distinct case-insensitive strings. Across Film and Grammar there are 575 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 186 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
+The 1,052 entries have 1,029 distinct case-insensitive strings. Across Film and Grammar there are 575 single-word spellings after removing sentence punctuation and ignoring case. Inflections, titles and names count as forms. The number of roots is smaller. **Dialogue** finds the 54 new speaking prompts plus 186 more lines. **Lessons** finds all 116 speaking prompts. The 36 grammar prompts reuse spellings from the reference tables.
 
 ### What the dialogue index covers
 
@@ -57,7 +57,13 @@ The [dialogue index](dialogue-index.csv) records a row per recording ID. Append 
 
 Lessons 39–50 use David J. Peterson’s [Chakobsa Reference Grammar](https://dedalvs.com/work/dune-part-two/misc/chakobsa_tables.pdf). PDF page 1 lists independent pronouns. Pages 1–3 give six cases in two numbers for eight nouns. Pages 4–5 give forms of the verbs for sleeping and measuring. Identical spellings share a grammar card. For example, the same written form for well-dipper has three roles in the singular. The accusative carries final stress. Search **water**, **heart**, **sleep** or **measure** in Grammar to compare the forms. English glosses summarise usage, and an English tense is only a cue for the aspect being practised.
 
-This release uses creator documents and speech references. Full film or TV soundtracks and complete novel texts have yet to be audited. Keep the literary and expanded-universe research separate from film pronunciation.
+## Checking a scene on screen
+
+The production indexes cover material supplied for the films. No film or television soundtrack has been checked end to end. Production alternatives, unused lines and differences in performance are possible.
+
+When reviewing a scene, keep a private note of the title, release year or season and episode, platform, elapsed time, speaker and brief meaning. Use the original audio. For the first two films, compare the entry with the [film index](film-index.csv), [dialogue index](dialogue-index.csv) and linked creator material. Treat the caption as a clue to meaning. Assign words, pronunciation and stress only when the evidence supports them. Mark a line as heard on screen only after checking that specific cut.
+
+Keep *Dune: Prophecy* observations separate by episode. A match with a film word needs its own context. No equivalent creator dialogue sheet for the series has been verified here. Keep uncertain hearings out of scored exercises and leave streaming video, audio and subtitle files out of the repository.
 
 ## M4 baseline (v0.3.0)
 
@@ -75,7 +81,7 @@ The 342 film word entries are individual written forms. Another 17 lesson entrie
 
 The [film index](film-index.csv) lists all 207 distinct MP3 references printed in the two production PDFs, including 42 in the first film and 165 in the second. The film number selects the document, and the page is the PDF page. Add the .mp3 extension to the recording ID. The remaining columns identify lessons, count dictionary forms and flag the Explore example. An empty lesson number and two zeroes mean the file is outside the current pack. Some lines are in other languages, have unclear alignment or duplicate forms already covered. Some recordings are unavailable. The index tracks coverage without assuming that every line is Chakobsa. The app includes neither a full script nor film audio.
 
-For the book entries, use Frank Herbert’s [Dune](https://dunenovels.com/dune/), 40th anniversary edition, Ace, 2005. Book details opens the publisher’s title page. The source on each card gives an edition-independent scene or glossary heading. In Book I, find Jessica’s encounter with Mapes and the crysknife. In Book II, find the kerchiefs after Jessica meets Stilgar and her reflection on the word for a settlement. The two fragments have no direct English translation in those passages. For the other 49 terms, find the heading in *Terminology of the Imperium*. Literary and Fremen entries have no generated voice or inferred film pronunciation. Subsequent novels and expanded stories remain outside the pack.
+For the original M4 book entries, the source was Frank Herbert’s [Dune](https://dunenovels.com/dune/), 40th anniversary edition, Ace, 2005. Book details opens the publisher’s title page. The source on each card gives an edition-independent scene or glossary heading. In Book I, find Jessica’s encounter with Mapes and the crysknife. In Book II, find the kerchiefs after Jessica meets Stilgar and her reflection on the word for a settlement. The two fragments have no direct English translation in those passages. For the other 49 terms, find the heading in *Terminology of the Imperium*. Literary and Fremen entries have no generated voice or inferred film pronunciation. M4 did not cover subsequent novels or expanded stories.
 
 ## Adding new material
 

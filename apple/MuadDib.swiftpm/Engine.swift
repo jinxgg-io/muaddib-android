@@ -99,15 +99,19 @@ extension Array where Element == Term {
     }
 }
 
+struct Passage: Codable {
+    let page, mentions: Int
+    let note: String
+}
+
 struct Book: Codable {
     let number: Int
-    let title, url, focus: String
+    let title, url, focus, isbn: String
+    let passages: [Passage]
     let scenes: [String:String]
 
-    // The earlier first-novel citations include the glossary outside the sample.
-    func includes(_ term: Term) -> Bool {
-        scenes[term.id] != nil || (number == 1 && term.url == "https://dunenovels.com/dune/")
-    }
+    var mentions: Int { passages.reduce(0) { $0 + $1.mentions } }
+    func includes(_ term: Term) -> Bool { scenes[term.id] != nil }
 }
 
 struct Course: Codable {

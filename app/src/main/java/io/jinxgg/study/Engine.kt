@@ -30,12 +30,14 @@ data class Lesson(
     val title: String, val goal: String, val steps: List<Step>,
     val track: String? = null, val table: List<String>? = null
 )
+data class Passage(val page: Int, val mentions: Int, val note: String)
+
 data class Book(
     val number: Int, val title: String, val url: String, val focus: String,
-    val scenes: Map<String,String>
+    val isbn: String, val passages: List<Passage>, val scenes: Map<String,String>
 ) {
-    // Earlier first-novel citations include a glossary outside the publisher sample.
-    fun includes(term: Term) = term.id in scenes || (number == 1 && term.url == "https://dunenovels.com/dune/")
+    val mentions get() = passages.sumOf { it.mentions }
+    fun includes(term: Term) = term.id in scenes
 }
 
 data class Course(
